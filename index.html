@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Get Fried offline</title>
+  <title>Get Fried</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -2597,7 +2597,7 @@ const deployBtn = document.createElement("button");
 deployBtn.type = "button";
 deployBtn.id = "gf-render-status";
 deployBtn.className = "gf-live-pill ok";
-deployBtn.textContent = "Mode Offline";
+deployBtn.textContent = "Repli · Local";
 
 wrap.append(statsPill, deployBtn);
 host.insertAdjacentElement("afterend", wrap);
@@ -2653,7 +2653,7 @@ try {
   const etag = res.headers.get("etag") || res.headers.get("last-modified") || String(res.headers.get("content-length") || "");
   if (!lastTag) {
     lastTag = etag;
-    deployBtn.textContent = "Mode Offline";
+    deployBtn.textContent = "Render: prêt";
     deployBtn.className = "gf-live-pill ok";
     return;
   }
@@ -2661,7 +2661,7 @@ try {
     deployBtn.textContent = "Render: MAJ dispo";
     deployBtn.className = "gf-live-pill warn";
   } else {
-    deployBtn.textContent = "Mode Offline";
+    deployBtn.textContent = "Render: prêt";
     deployBtn.className = "gf-live-pill ok";
   }
 } catch {
@@ -2681,139 +2681,51 @@ setInterval(checkDeploy, 30000);
 })();
 </script>
 <!-- /GF_TOPBAR_LIVE_STATS -->
-<!-- GF_OFFLINE_THEME -->
-<style id="gf-offline-style">
-  /* Monochrome léger global, mais on protège le branding, la topbar turquoise et les actions */
-  #app, main, aside, section, [class*="sidebar"], [class*="panel"] {
-    filter: saturate(0.32) contrast(1.03);
-  }
-  header, [class*="topbar"], [class*="header-bar"] {
-    filter: none !important;
-    background: linear-gradient(90deg, rgba(16, 44, 56, 0.96), rgba(20, 62, 76, 0.92)) !important;
-    border-bottom: 1px solid rgba(56, 214, 214, 0.35) !important;
-  }
-  header *, [class*="topbar"] *, [class*="chat-header"] *, [class*="chat"] h2, [class*="chat"] h3 {
-    color: #f4f8fb !important;
-  }
+<!-- GF_FALLBACK_BTN -->
+<script>
+(function(){
+  if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) return;
+  const host = document.getElementById("gf-render-status") || document.getElementById("gf-live-wrap") || document.getElementById("gf-qa-invite");
+  if (!host || document.getElementById("gf-fallback-btn")) return;
 
-  /* Bloc marque : GF grand et coloré, GetFried collé + reflets, offline rouge sous Fried */
-  #gf-offline-brand-wrap {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    margin-left: 6px !important;
-    padding: 4px 8px 4px 2px !important;
-    filter: none !important;
-  }
-  #gf-offline-gf-icon {
-    width: 62px !important;
-    height: 44px !important;
-    min-width: 62px !important;
-    object-fit: contain !important;
-    filter: saturate(1.15) contrast(1.05) !important;
-  }
-  #gf-offline-stack {
-    display: inline-flex !important;
-    flex-direction: column !important;
-    align-items: flex-end !important;
-    line-height: 1 !important;
-    transform: translateX(4px);
-  }
-  #gf-offline-wordmark {
-    font-weight: 800 !important;
-    font-size: 21px !important;
-    letter-spacing: -0.045em !important;
-    background: linear-gradient(90deg, #ffffff 0%, #ffe6d6 48%, #e9dcff 100%);
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
-    color: transparent !important;
-    text-shadow: 0 0 14px rgba(120, 210, 255, 0.25) !important;
-    white-space: nowrap !important;
-  }
-  #gf-offline-sub {
-    margin-top: 3px !important;
-    font-size: 10px !important;
-    font-weight: 800 !important;
-    letter-spacing: 0.08em !important;
-    color: #ff3b30 !important;
-    white-space: nowrap !important;
-  }
+  const isFallback = /offline|github\.io/i.test(location.hostname + location.pathname) || true;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "gf-fallback-btn";
+  btn.className = "gf-live-pill";
+  btn.textContent = isFallback ? "Retour Render" : "Mode Repli";
+  btn.title = isFallback ? "Revenir sur Get Fried (Render)" : "Basculer vers ta version Get Fried offline/P2P";
 
-  /* Garder le GF central, Rejoindre le salon, mute et raccrochage en couleur */
-  #gf-offline-brand-wrap,
-  [class*="hero"] svg, [class*="hero"] img,
-  [class*="lobby"] svg, [class*="lobby"] img,
-  button[class*="join" i], button[id*="join" i],
-  button[aria-label*="mute" i], button[aria-label*="micro" i],
-  button[aria-label*="hangup" i], button[aria-label*="leave" i], button[aria-label*="raccroch" i],
-  [class*="mute" i], [class*="hangup" i], [class*="leave" i] {
-    filter: none !important;
-  }
-</style>
-<script>(function(){
-  const clean = (el) => (el.textContent || "").replace(/\s+/g, " ").trim();
-  const findLogo = () => {
-    const media = [...document.querySelectorAll("img, svg")].filter(m => !m.closest("#gf-offline-brand-wrap"));
-    return media.find(m => {
-      const r = m.getBoundingClientRect();
-      return r.width >= 36 && r.height >= 24 && (m.closest("[class*='lobby'], [class*='hero'], [class*='card'], main") !== null);
-    }) || media.find(m => m.getBoundingClientRect().width >= 24);
-  };
-  const apply = () => {
-    const target = [...document.querySelectorAll("a,span,div,h1,h2,button")].find(el => {
-      if (el.closest("#gf-offline-brand-wrap")) return false;
-      const t = clean(el);
-      return /^(GF\s*)?Get\s*Fried$/i.test(t) && el.children.length <= 3 && el.offsetHeight <= 80;
-    });
-    if (!target || document.getElementById("gf-offline-brand-wrap")) return;
-
-    const wrap = document.createElement("div");
-    wrap.id = "gf-offline-brand-wrap";
-
-    const logo = findLogo();
-    if (logo) {
-      const clone = logo.cloneNode(true);
-      clone.id = "gf-offline-gf-icon";
-      wrap.appendChild(clone);
+  btn.onclick = () => {
+    const key = isFallback ? "gf_primary_url" : "gf_fallback_url";
+    let target = (localStorage.getItem(key) || "").trim();
+    if (!target) {
+      target = prompt(
+        isFallback
+          ? "Entre l\x27URL de Get Fried sur Render :"
+          : "Entre l\x27URL de ton Get Fried offline (ex. https://fried5552.github.io/get-fried-offline/) :",
+        ""
+      ) || "";
+      target = target.trim();
+      if (!target) return;
+      localStorage.setItem(key, target);
     }
-
-    const stack = document.createElement("div");
-    stack.id = "gf-offline-stack";
-
-    const word = document.createElement("span");
-    word.id = "gf-offline-wordmark";
-    word.textContent = "GetFried";
-
-    const sub = document.createElement("span");
-    sub.id = "gf-offline-sub";
-    sub.textContent = "offline";
-
-    stack.append(word, sub);
-    wrap.appendChild(stack);
-    target.replaceWith(wrap);
+    window.location.href = target;
   };
-  const boostButtons = () => {
-    const join = [...document.querySelectorAll("button")].find(b => /rejoindre le salon/i.test(clean(b)));
-    if (join) {
-      join.style.background = "#e85d22";
-      join.style.color = "#ffffff";
-      join.style.borderColor = "#ff8547";
-    }
+
+  btn.oncontextmenu = (e) => {
+    e.preventDefault();
+    const key = isFallback ? "gf_primary_url" : "gf_fallback_url";
+    localStorage.removeItem(key);
+    btn.click();
   };
-  const tick = () => { apply(); boostButtons(); };
-  tick();
-  new MutationObserver(tick).observe(document.documentElement, { childList: true, subtree: true });
-})();</script>
-<!-- /GF_OFFLINE_THEME -->
+
+  host.insertAdjacentElement("afterend", btn);
+})();
+</script>
+<!-- /GF_FALLBACK_BTN -->
 </body>
 </html>
-
-
-
-
-
-
-
 
 
 
