@@ -2815,22 +2815,43 @@ new MutationObserver(lockBanner).observe(document.documentElement, { childList: 
   }
 </style>
 <!-- /GF_SPLASH_SEAM -->
-<!-- GF_TEXTE_BG_TRANSPARENT -->
-<style id="gf-texte-bg-transparent-css">
-[data-gf-locked="true"],
-[data-gf-locked="true"] * {
-filter: none !important;
-}
-[class*="channels" i],
-[class*="channels" i] > div,
-aside:nth-of-type(2) {
-background: transparent !important;
-box-shadow: none !important;
-}
+<!-- GF_HIDE_TEXTE_LABEL -->
+<style id="gf-hide-texte-label-css">
+  [data-gf-locked="true"],
+  [data-gf-locked="true"] * {
+    filter: none !important;
+  }
+  [data-gf-texte-header="1"] {
+    display: none !important;
+    height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
 </style>
-<!-- /GF_TEXTE_BG_TRANSPARENT -->
+<script>(function(){
+  const hideTexteHeader = () => {
+    document.querySelectorAll("div,span,p,h2,h3,header").forEach(el => {
+      if (el.closest('[data-gf-locked="true"]')) return;
+      const t = (el.textContent || "").trim();
+      if (/^texte$/i.test(t) && el.children.length === 0 && el.offsetHeight > 0 && el.offsetHeight <= 44) {
+        const box = el.closest('[class*="category" i], [class*="section" i], [class*="group" i]') || el.parentElement;
+        if (box && box.offsetHeight <= 52 && !box.querySelector('[href*="general"], [data-channel*="general"]')) {
+          box.setAttribute("data-gf-texte-header", "1");
+        } else {
+          el.setAttribute("data-gf-texte-header", "1");
+        }
+      }
+    });
+  };
+  hideTexteHeader();
+  new MutationObserver(hideTexteHeader).observe(document.documentElement, { childList: true, subtree: true });
+})();</script>
+<!-- /GF_HIDE_TEXTE_LABEL -->
 </body>
 </html>
+
 
 
 
