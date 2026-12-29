@@ -2777,8 +2777,47 @@ new MutationObserver(lockBanner).observe(document.documentElement, { childList: 
   }
 </style>
 <!-- /GF_BLEND_CHROME -->
+<!-- GF_SPLASH_SEAM -->
+<style id="gf-splash-seam-css">
+  /* Garder l'image de la bannière intacte, sans filtre */
+  [data-gf-locked="true"],
+  [data-gf-locked="true"] img {
+    filter: none !important;
+  }
+
+  /* Fondu d'extrémités sur le rectangle du logo pour qu'il "splashe" vers les barres */
+  #gf-locked-banner::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+    background:
+      linear-gradient(90deg, rgba(22, 16, 36, 0.72) 0%, rgba(22, 16, 36, 0) 14%, rgba(22, 16, 36, 0) 82%, rgba(19, 15, 31, 0.92) 100%),
+      linear-gradient(180deg, rgba(22, 16, 36, 0.25) 0%, rgba(18, 15, 29, 0) 55%, rgba(15, 13, 24, 0.85) 100%) !important;
+  }
+
+  /* Aligner la barre Gaming juste à droite sur la même base mauve/sombre (fini le bleu décalé) */
+  header,
+  [class*="topbar" i],
+  [class*="header-bar" i],
+  [class*="channel-header" i],
+  [class*="room-header" i],
+  [class*="toolbar" i] {
+    background: linear-gradient(90deg, #130f1f 0%, #141122 18%, #141322 55%, #161526 100%) !important;
+    border-bottom-color: rgba(130, 102, 185, 0.16) !important;
+  }
+
+  /* Raccorder le haut de la colonne des canaux (sous le logo) au même dégradé */
+  [class*="channels" i] > div:first-child,
+  aside:nth-of-type(2) > div:first-child {
+    background: linear-gradient(180deg, #120f1c 0%, #100f18 100%) !important;
+  }
+</style>
+<!-- /GF_SPLASH_SEAM -->
 </body>
 </html>
+
 
 
 
