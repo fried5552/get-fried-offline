@@ -2683,30 +2683,82 @@ setInterval(checkDeploy, 30000);
 <!-- /GF_TOPBAR_LIVE_STATS -->
 <!-- GF_OFFLINE_THEME -->
 <style id="gf-offline-mono">
-body { background: #141619 !important; }
-body > *:not(script):not(style) { filter: grayscale(1) saturate(0) contrast(0.96); }
-[class*="logo"], [id*="logo"], .gf-logo, svg[class*="logo"] { filter: none !important; }
-#gf-offline-tag {
-display: inline-flex; align-items: center; margin-left: 8px; padding: 2px 7px;
-border-radius: 999px; font-size: 11px; letter-spacing: .02em;
-color: #b8bec7; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+body { background: #121417 !important; }
+/* Monochrome ciblé sur le chrome sans écraser le logo ni les actions critiques */
+#app, main, aside, nav, header, section,
+[class*="panel"], [class*="sidebar"], [class*="topbar"], [class*="card"] {
+filter: grayscale(1) saturate(0) contrast(0.97);
+}
+/* Exceptions : logo GF agrandi, marque GETFRIED intacte, mute et raccrochage */
+#gf-offline-brand,
+[class*="brand"], [class*="logo"], [id*="logo"], .gf-logo,
+button[aria-label*="mute" i], button[aria-label*="micro" i],
+button[aria-label*="hangup" i], button[aria-label*="leave" i], button[aria-label*="raccroch" i],
+[class*="mute" i], [class*="hangup" i], [class*="leave" i], [data-danger="true"] {
 filter: none !important;
+}
+#gf-offline-brand {
+display: inline-flex; align-items: center; gap: 10px;
+transform: scale(1.22); transform-origin: left center;
+margin-right: 10px;
+}
+#gf-offline-brand img, #gf-offline-brand svg {
+width: 34px; height: 34px; flex: 0 0 auto;
+}
+#gf-offline-word-stack {
+display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1;
+}
+#gf-offline-wordmark {
+font-weight: 900; letter-spacing: .02em; font-size: 16px;
+color: #ffffff;
+text-shadow: 0 0 12px rgba(255, 110, 64, .45), 0 0 22px rgba(72, 180, 255, .28);
+}
+#gf-offline-sub {
+margin-top: 3px; padding-right: 1px;
+font-size: 10px; font-weight: 800; letter-spacing: .08em;
+text-transform: lowercase; color: #ff3b30;
 }
 </style>
 <script>(function(){
-const brand = [...document.querySelectorAll("a,span,div,h1,h2,button")].find(el =>
-/^\s*(GF\s*)?Get\s*Fried\s*$/i.test(el.textContent || "") && el.children.length <= 2
-);
-if (brand && !document.getElementById("gf-offline-tag")) {
-const t = document.createElement("span");
-t.id = "gf-offline-tag";
-t.textContent = "hors ligne";
-brand.insertAdjacentElement("afterend", t);
+const run = () => {
+const candidates = [...document.querySelectorAll("a,span,div,h1,h2,button")];
+const brand = candidates.find(el => {
+  if (el.closest("#gf-offline-brand")) return false;
+  const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+  return /^(GF\s*)?Get\s*Fried$/i.test(t) && el.children.length <= 3 && el.offsetHeight <= 64;
+});
+if (!brand || document.getElementById("gf-offline-brand")) return;
+
+const wrap = document.createElement("span");
+wrap.id = "gf-offline-brand";
+
+const existingMedia = brand.querySelector("img,svg");
+if (existingMedia) {
+  wrap.appendChild(existingMedia.cloneNode(true));
 }
+
+const stack = document.createElement("span");
+stack.id = "gf-offline-word-stack";
+
+const word = document.createElement("span");
+word.id = "gf-offline-wordmark";
+word.textContent = "GETFRIED";
+
+const sub = document.createElement("span");
+sub.id = "gf-offline-sub";
+sub.textContent = "offline";
+
+stack.append(word, sub);
+wrap.appendChild(stack);
+brand.replaceWith(wrap);
+};
+run();
+new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
 })();</script>
 <!-- /GF_OFFLINE_THEME -->
 </body>
 </html>
+
 
 
 
