@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Get Fried</title>
+  <title>Get Fried offline</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -2681,51 +2681,59 @@ setInterval(checkDeploy, 30000);
 })();
 </script>
 <!-- /GF_TOPBAR_LIVE_STATS -->
-<!-- GF_FALLBACK_BTN -->
-<script>
-(function(){
-  if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) return;
-  const host = document.getElementById("gf-render-status") || document.getElementById("gf-live-wrap") || document.getElementById("gf-qa-invite");
-  if (!host || document.getElementById("gf-fallback-btn")) return;
-
-  const isFallback = /offline|github\.io/i.test(location.hostname + location.pathname) || true;
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.id = "gf-fallback-btn";
-  btn.className = "gf-live-pill";
-  btn.textContent = isFallback ? "Retour Render" : "Mode Repli";
-  btn.title = isFallback ? "Revenir sur Get Fried (Render)" : "Basculer vers ta version Get Fried offline/P2P";
-
-  btn.onclick = () => {
-    const key = isFallback ? "gf_primary_url" : "gf_fallback_url";
-    let target = (localStorage.getItem(key) || "").trim();
-    if (!target) {
-      target = prompt(
-        isFallback
-          ? "Entre l\x27URL de Get Fried sur Render :"
-          : "Entre l\x27URL de ton Get Fried offline (ex. https://fried5552.github.io/get-fried-offline/) :",
-        ""
-      ) || "";
-      target = target.trim();
-      if (!target) return;
-      localStorage.setItem(key, target);
-    }
-    window.location.href = target;
-  };
-
-  btn.oncontextmenu = (e) => {
-    e.preventDefault();
-    const key = isFallback ? "gf_primary_url" : "gf_fallback_url";
-    localStorage.removeItem(key);
-    btn.click();
-  };
-
-  host.insertAdjacentElement("afterend", btn);
-})();
-</script>
-<!-- /GF_FALLBACK_BTN -->
+<!-- GF_OFFLINE_BANNER_LOCKED -->
+<style id="gf-banner-lock-css">
+[data-gf-locked="true"],
+[data-gf-locked="true"] * {
+filter: none !important;
+backdrop-filter: none !important;
+mix-blend-mode: normal !important;
+}
+#gf-locked-banner {
+display: flex !important;
+align-items: center !important;
+width: 100% !important;
+max-width: 340px !important;
+height: 56px !important;
+padding: 4px 8px !important;
+overflow: hidden !important;
+border-radius: 10px !important;
+background: transparent !important;
+}
+#gf-locked-banner img {
+width: 100% !important;
+height: 100% !important;
+object-fit: contain !important;
+object-position: left center !important;
+display: block !important;
+}
+</style>
+<script>(function(){
+const lockBanner = () => {
+if (document.getElementById("gf-locked-banner")) return;
+const candidates = [...document.querySelectorAll("a,span,div,h1,h2,button")];
+const target = candidates.find(el => {
+  if (el.closest('[data-gf-locked="true"]')) return false;
+  const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+  return /^(GF\s*)?Get\s*Fried(\s*offline)?$/i.test(t) && el.children.length <= 4 && el.offsetHeight <= 84;
+});
+if (!target) return;
+const box = document.createElement("div");
+box.id = "gf-locked-banner";
+box.setAttribute("data-gf-locked", "true");
+const img = document.createElement("img");
+img.src = "./assets/gf-offline-banner.png";
+img.alt = "GetFried offline";
+box.appendChild(img);
+target.replaceWith(box);
+};
+lockBanner();
+new MutationObserver(lockBanner).observe(document.documentElement, { childList: true, subtree: true });
+})();</script>
+<!-- /GF_OFFLINE_BANNER_LOCKED -->
 </body>
 </html>
+
 
 
 
