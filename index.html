@@ -383,10 +383,9 @@
 </script>
 <!-- /GF_PWA -->
 <!-- GF_FAVICON -->
-<link rel="icon" type="image/png" href="/logo.png?v=1798500007">
-<link rel="shortcut icon" type="image/png" href="/logo.png?v=1798500007">
 <link rel="apple-touch-icon" href="/logo.png?v=1798500007">
 <!-- /GF_FAVICON -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%2312131c%27/%3E%3Ctext x=%2750%25%27 y=%2756%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27Arial,sans-serif%27 font-weight=%27900%27 font-size=%2730%27 fill=%27%23ffffff%27%3EGF%3C/text%3E%3Ccircle cx=%2752%27 cy=%2718%27 r=%276%27 fill=%27%23ff8a2b%27/%3E%3C/svg%3E">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2831,26 +2830,31 @@ box-shadow: none !important;
 <!-- /GF_TEXTE_BG_TRANSPARENT -->
 <!-- GF_LOCKED_FINISH -->
 <style id="gf-locked-finish-css">
-  /* Garder l'image de la bannière intacte, sans filtre */
+  /* Ne jamais filtrer ni altérer les couleurs du rectangle logo */
   [data-gf-locked="true"],
   [data-gf-locked="true"] * {
     filter: none !important;
   }
 
-  /* Fondu propre autour du rectangle du logo vers la barre du haut et la colonne */
+  /* Fondu extérieur doux autour du rectangle (sans voile sur le centre du logo) */
   #gf-locked-banner {
     position: relative !important;
-    overflow: hidden !important;
+    overflow: visible !important;
+    box-shadow:
+      0 0 28px 12px rgba(13, 12, 20, 0.88),
+      inset 26px 0 24px -16px rgba(13, 12, 20, 0.92),
+      inset -26px 0 24px -16px rgba(13, 12, 20, 0.92),
+      inset 0 -22px 20px -14px rgba(11, 11, 15, 0.95) !important;
   }
   #gf-locked-banner::before {
     content: "" !important;
     position: absolute !important;
-    inset: 0 !important;
+    inset: -2px -18px -10px -18px !important;
     pointer-events: none !important;
     z-index: 3 !important;
     background:
-      linear-gradient(90deg, rgba(16, 14, 24, 0.78) 0%, rgba(16, 14, 24, 0) 16%, rgba(16, 14, 24, 0) 84%, rgba(16, 14, 24, 0.85) 100%),
-      linear-gradient(180deg, rgba(16, 14, 24, 0.35) 0%, rgba(14, 13, 20, 0) 50%, rgba(11, 11, 15, 0.88) 100%) !important;
+      linear-gradient(90deg, #0d0c14 0%, rgba(13, 12, 20, 0) 20%, rgba(13, 12, 20, 0) 80%, #0d0c14 100%),
+      linear-gradient(180deg, rgba(13, 12, 20, 0) 58%, #0b0b0f 100%) !important;
   }
 
   /* Cacher uniquement l'en-tête TEXTE au-dessus de # général */
@@ -2865,6 +2869,7 @@ box-shadow: none !important;
 
   /* Chat du salon en noir assorti à la colonne des salons vocaux */
   aside:last-of-type,
+  aside:last-of-type > div,
   [class*="chat-panel" i],
   [class*="chat-sidebar" i],
   [class*="right-sidebar" i] {
@@ -2893,6 +2898,7 @@ box-shadow: none !important;
 <!-- /GF_LOCKED_FINISH -->
 </body>
 </html>
+
 
 
 
