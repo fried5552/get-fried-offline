@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GetFryd hors ligne</title>
+  <title>Get Fried offline</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -2682,67 +2682,100 @@ setInterval(checkDeploy, 30000);
 </script>
 <!-- /GF_TOPBAR_LIVE_STATS -->
 <!-- GF_OFFLINE_THEME -->
-<style id="gf-offline-mono">
-body { background: #121417 !important; }
-/* Monochrome ciblé sur le chrome sans écraser le logo ni les actions critiques */
-#app, main, aside, nav, header, section,
+<style id="gf-offline-style">
+/* Retire tout grisage global hérité du test précédent */
+body, #app, main, aside, nav, header, section,
 [class*="panel"], [class*="sidebar"], [class*="topbar"], [class*="card"] {
-filter: grayscale(1) saturate(0) contrast(0.97);
-}
-/* Exceptions : logo GF agrandi, marque GETFRIED intacte, mute et raccrochage */
-#gf-offline-brand,
-[class*="brand"], [class*="logo"], [id*="logo"], .gf-logo,
-button[aria-label*="mute" i], button[aria-label*="micro" i],
-button[aria-label*="hangup" i], button[aria-label*="leave" i], button[aria-label*="raccroch" i],
-[class*="mute" i], [class*="hangup" i], [class*="leave" i], [data-danger="true"] {
 filter: none !important;
 }
-#gf-offline-brand {
-display: inline-flex; align-items: center; gap: 10px;
-transform: scale(1.22); transform-origin: left center;
-margin-right: 10px;
+
+/* Logo GF agrandi, couleurs d'origine, légèrement poussé vers la gauche */
+#gf-offline-brand-wrap {
+display: inline-flex !important;
+align-items: center !important;
+gap: 8px !important;
+margin-left: -10px !important;
+margin-right: 10px !important;
+filter: none !important;
 }
-#gf-offline-brand img, #gf-offline-brand svg {
-width: 34px; height: 34px; flex: 0 0 auto;
+#gf-offline-brand-wrap img,
+#gf-offline-brand-wrap svg,
+#gf-offline-gf-icon {
+width: 44px !important;
+height: 44px !important;
+min-width: 44px !important;
+flex: 0 0 auto !important;
+filter: none !important;
 }
-#gf-offline-word-stack {
-display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1;
+
+/* Get Fried : casse d'origine (G et F majuscules), mots rapprochés + reflets */
+#gf-offline-stack {
+display: inline-flex !important;
+flex-direction: column !important;
+align-items: flex-end !important;
+line-height: 1.02 !important;
 }
 #gf-offline-wordmark {
-font-weight: 900; letter-spacing: .02em; font-size: 16px;
-color: #ffffff;
-text-shadow: 0 0 12px rgba(255, 110, 64, .45), 0 0 22px rgba(72, 180, 255, .28);
+font-weight: 800 !important;
+font-size: 18px !important;
+letter-spacing: -0.04em !important;
+color: #ffffff !important;
+text-shadow: 0 0 10px rgba(255, 115, 64, 0.55), 0 0 20px rgba(64, 180, 255, 0.35) !important;
+white-space: nowrap !important;
 }
 #gf-offline-sub {
-margin-top: 3px; padding-right: 1px;
-font-size: 10px; font-weight: 800; letter-spacing: .08em;
-text-transform: lowercase; color: #ff3b30;
+margin-top: 3px !important;
+margin-right: 2px !important;
+font-size: 11px !important;
+font-weight: 800 !important;
+letter-spacing: 0.06em !important;
+color: #ff3b30 !important;
+text-shadow: 0 0 8px rgba(255, 59, 48, 0.45) !important;
+white-space: nowrap !important;
+}
+
+/* Garder Rejoindre le salon, mute et raccrochage bien visibles en couleur */
+button[class*="join" i],
+button[id*="join" i],
+[class*="join-btn" i],
+button[aria-label*="mute" i],
+button[aria-label*="micro" i],
+button[aria-label*="hangup" i],
+button[aria-label*="leave" i],
+button[aria-label*="raccroch" i],
+[class*="mute" i],
+[class*="hangup" i],
+[class*="leave" i] {
+filter: none !important;
 }
 </style>
 <script>(function(){
-const run = () => {
+const cleanText = (el) => (el.textContent || "").replace(/\s+/g, " ").trim();
+const applyBrand = () => {
 const candidates = [...document.querySelectorAll("a,span,div,h1,h2,button")];
-const brand = candidates.find(el => {
-  if (el.closest("#gf-offline-brand")) return false;
-  const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-  return /^(GF\s*)?Get\s*Fried$/i.test(t) && el.children.length <= 3 && el.offsetHeight <= 64;
+const target = candidates.find(el => {
+  if (el.closest("#gf-offline-brand-wrap")) return false;
+  const t = cleanText(el);
+  return /^(GF\s*)?Get\s*Fried$/i.test(t) && el.children.length <= 3 && el.offsetHeight <= 72;
 });
-if (!brand || document.getElementById("gf-offline-brand")) return;
+if (!target || document.getElementById("gf-offline-brand-wrap")) return;
 
 const wrap = document.createElement("span");
-wrap.id = "gf-offline-brand";
+wrap.id = "gf-offline-brand-wrap";
 
-const existingMedia = brand.querySelector("img,svg");
+const existingMedia = target.querySelector("img,svg");
 if (existingMedia) {
-  wrap.appendChild(existingMedia.cloneNode(true));
+  const clone = existingMedia.cloneNode(true);
+  clone.id = "gf-offline-gf-icon";
+  wrap.appendChild(clone);
 }
 
 const stack = document.createElement("span");
-stack.id = "gf-offline-word-stack";
+stack.id = "gf-offline-stack";
 
 const word = document.createElement("span");
 word.id = "gf-offline-wordmark";
-word.textContent = "GETFRIED";
+word.textContent = "GetFried";
 
 const sub = document.createElement("span");
 sub.id = "gf-offline-sub";
@@ -2750,14 +2783,27 @@ sub.textContent = "offline";
 
 stack.append(word, sub);
 wrap.appendChild(stack);
-brand.replaceWith(wrap);
+target.replaceWith(wrap);
 };
+
+const boostJoinButton = () => {
+const btns = [...document.querySelectorAll("button")];
+const join = btns.find(b => /rejoindre le salon/i.test(cleanText(b)));
+if (join) {
+  join.style.background = "#e85d22";
+  join.style.color = "#ffffff";
+  join.style.borderColor = "#ff7a3d";
+}
+};
+
+const run = () => { applyBrand(); boostJoinButton(); };
 run();
 new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
 })();</script>
 <!-- /GF_OFFLINE_THEME -->
 </body>
 </html>
+
 
 
 
