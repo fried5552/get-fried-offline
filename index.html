@@ -2742,37 +2742,44 @@ new MutationObserver(lockBanner).observe(document.documentElement, { childList: 
     filter: none !important;
   }
 
-  /* Barre latérale des serveurs (gauche) : fondu vers la teinte de la bannière */
+  /* Barre latérale des serveurs : continuité mauve en haut + reflet orange diffus en bas */
   aside:first-of-type,
   [class*="server-rail" i],
   [class*="servers" i],
+  [class*="guild" i],
   nav[aria-label*="serveur" i],
   nav[aria-label*="server" i] {
-    background: linear-gradient(180deg, #161024 0%, #110f1a 22%, #0e0f14 100%) !important;
-    border-right-color: rgba(120, 95, 175, 0.16) !important;
+    background:
+      radial-gradient(circle at 50% 92%, rgba(232, 112, 42, 0.24) 0%, rgba(232, 112, 42, 0) 58%),
+      linear-gradient(180deg, #1b132e 0%, #141022 24%, #100e17 65%, #191114 100%) !important;
+    border-right-color: rgba(145, 112, 210, 0.18) !important;
   }
 
-  /* Barre supérieure (Gaming / Test / Micro / Invitation) en continuité */
+  /* Barre supérieure complète (gauche -> droite, incluant Lien / Hors ligne / chat) */
   header,
   [class*="topbar" i],
   [class*="header-bar" i],
-  [class*="channel-header" i] {
-    background: linear-gradient(90deg, #161024 0%, #13111d 35%, #111218 100%) !important;
-    border-bottom-color: rgba(120, 95, 175, 0.18) !important;
+  [class*="channel-header" i],
+  [class*="room-header" i],
+  [class*="toolbar" i] {
+    background: linear-gradient(90deg, #1b132e 0%, #171226 38%, #151424 72%, #181629 100%) !important;
+    border-bottom-color: rgba(145, 112, 210, 0.18) !important;
   }
 
-  /* Chat du salon : uniquement le top, sans toucher au reste ni au bas */
+  /* Chat du salon : uniquement le top, sans bleu résiduel ni impact sur le bas */
   [class*="chat" i] > header,
   [class*="chat-header" i],
   [class*="thread-header" i],
-  aside:last-of-type [class*="header" i] {
-    background: linear-gradient(180deg, #161024 0%, #121119 100%) !important;
-    border-bottom-color: rgba(120, 95, 175, 0.16) !important;
+  [class*="chat-sidebar" i] > div:first-child,
+  aside:last-of-type > div:first-child {
+    background: linear-gradient(90deg, #171327 0%, #1a152b 100%) !important;
+    border-bottom-color: rgba(145, 112, 210, 0.16) !important;
   }
 </style>
 <!-- /GF_BLEND_CHROME -->
 </body>
 </html>
+
 
 
 
