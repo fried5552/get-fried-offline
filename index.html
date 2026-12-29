@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Get Fried</title>
+  <title>GetFryd hors ligne</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -2681,8 +2681,33 @@ setInterval(checkDeploy, 30000);
 })();
 </script>
 <!-- /GF_TOPBAR_LIVE_STATS -->
+<!-- GF_OFFLINE_THEME -->
+<style id="gf-offline-mono">
+body { background: #141619 !important; }
+body > *:not(script):not(style) { filter: grayscale(1) saturate(0) contrast(0.96); }
+[class*="logo"], [id*="logo"], .gf-logo, svg[class*="logo"] { filter: none !important; }
+#gf-offline-tag {
+display: inline-flex; align-items: center; margin-left: 8px; padding: 2px 7px;
+border-radius: 999px; font-size: 11px; letter-spacing: .02em;
+color: #b8bec7; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+filter: none !important;
+}
+</style>
+<script>(function(){
+const brand = [...document.querySelectorAll("a,span,div,h1,h2,button")].find(el =>
+/^\s*(GF\s*)?Get\s*Fried\s*$/i.test(el.textContent || "") && el.children.length <= 2
+);
+if (brand && !document.getElementById("gf-offline-tag")) {
+const t = document.createElement("span");
+t.id = "gf-offline-tag";
+t.textContent = "hors ligne";
+brand.insertAdjacentElement("afterend", t);
+}
+})();</script>
+<!-- /GF_OFFLINE_THEME -->
 </body>
 </html>
+
 
 
 
