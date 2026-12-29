@@ -6,7 +6,21 @@
   <title>Get Fried Offline</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#09090b" />
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js">const origSwap = typeof swapTrack === "function" ? swapTrack : null;
+async function swapTrack(newStream) {
+  const lv = document.getElementById("localVideo");
+  if (lv) lv.srcObject = newStream;
+  if (origSwap) await origSwap(newStream);
+}
+if (typeof peer !== "undefined" && peer && peer.on) {
+  peer.on("call", (call) => {
+    call.on("stream", (rs) => {
+      const rv = document.getElementById("remoteVideo");
+      if (rv) rv.srcObject = rs;
+    });
+  });
+}
+</script>
   <style>
     :root {
       --bg: #09090b;
@@ -169,8 +183,24 @@ if (autoTarget) document.getElementById("peerIdInput").value = autoTarget;
       const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 }, audio: true });
       await swapTrack(s);
     };
-  </script>
+  const origSwap = typeof swapTrack === "function" ? swapTrack : null;
+async function swapTrack(newStream) {
+  const lv = document.getElementById("localVideo");
+  if (lv) lv.srcObject = newStream;
+  if (origSwap) await origSwap(newStream);
+}
+if (typeof peer !== "undefined" && peer && peer.on) {
+  peer.on("call", (call) => {
+    call.on("stream", (rs) => {
+      const rv = document.getElementById("remoteVideo");
+      if (rv) rv.srcObject = rs;
+    });
+  });
+}
+</script>
+<div id="mediaStage" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;"><video id="localVideo" autoplay muted playsinline style="max-width:48%;border-radius:8px;background:#000;"></video><video id="remoteVideo" autoplay playsinline style="max-width:48%;border-radius:8px;background:#000;"></video></div>
 </body>
 </html>
+
 
 
