@@ -93,7 +93,7 @@
       <button id="btnCopyId">Copier mon ID</button>
     </div>
     <div class="stage">
-      <div id="mediaStage" style="display:none;flex-direction:column;gap:10px;width:100%;height:calc(100vh - 110px);padding:12px;box-sizing:border-box;"><div style="display:flex;gap:8px;justify-content:flex-end;"><button id="btnSwapSource" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #444;background:#222;color:#fff;cursor:pointer;">Switch source</button><button id="btnFullscreen" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #444;background:#222;color:#fff;cursor:pointer;">Plein écran</button><button id="btnStopMedia" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #622;background:#3a1414;color:#fff;cursor:pointer;">Couper</button></div><div style="display:flex;gap:12px;flex:1;min-height:0;"><video id="localVideo" autoplay muted playsinline style="flex:1;width:100%;height:100%;object-fit:contain;border-radius:10px;background:#000;"></video><video id="remoteVideo" autoplay playsinline style="display:none;flex:1;width:100%;height:100%;object-fit:contain;border-radius:10px;background:#000;"></video></div></div>
+      
 <div class="card" id="lobbyCard">
         <img src="logo.png" alt="Get Fried" />
         <h2 id="roomTitle">Lounge</h2>
@@ -174,39 +174,108 @@ if (autoTarget) document.getElementById("peerIdInput").value = autoTarget;
     };
 </script>
 
+<style>
+.gf-ctrl-wrap{position:relative;display:inline-flex;align-items:center}
+.gf-dd{display:none;position:absolute;top:100%;right:0;margin-top:6px;min-width:230px;background:#141418;border:1px solid #333;border-radius:8px;padding:6px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.gf-dd.open{display:block}
+.gf-dd button{display:block;width:100%;text-align:left;background:none;border:0;color:#eee;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px}
+.gf-dd button:hover{background:#25252d}
+#mediaStage{display:none;flex-direction:column;gap:10px;width:100%;height:100%;min-height:420px;box-sizing:border-box}
+#mediaStage.active{display:flex}
+#gfStageGrid{display:flex;gap:12px;flex:1;min-height:0}
+#localVideo,#remoteVideo{flex:1;width:100%;height:100%;object-fit:contain;background:#000;border-radius:10px}
+</style>
 <script>
 (function(){
-  let mode = "cam";
-  const stage = document.getElementById("mediaStage");
-  const lv = document.getElementById("localVideo");
-  const rv = document.getElementById("remoteVideo");
-  const origSwap = typeof swapTrack === "function" ? swapTrack : null;
-  async function startMode(next){
-    const prev = window.localStream;
-    const s = next === "screen"
-      ? await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 }, audio: true })
-      : await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-    mode = next;
-    if (stage) stage.style.display = "flex";
-    const lc = document.getElementById("lobbyCard"); if (lc) lc.style.display = "none";
-    if (lv) { lv.srcObject = s; lv.style.display = "block"; await lv.play().catch(()=>{}); }
-    if (origSwap) await origSwap(s);
-    if (prev && prev !== s) prev.getTracks().forEach(t => t.stop());
-  }
-  const bCam = document.getElementById("btnCam");
-  const bShr = document.getElementById("btnShare");
-  const bSwp = document.getElementById("btnSwapSource");
-  const bFs  = document.getElementById("btnFullscreen");
-  const bStp = document.getElementById("btnStopMedia");
-  if (bCam) bCam.onclick = () => startMode("cam").catch(()=>{});
-  if (bShr) bShr.onclick = () => startMode("screen").catch(()=>{});
-  if (bSwp) bSwp.onclick = () => startMode(mode === "cam" ? "screen" : "cam").catch(()=>{});
-  if (bFs)  bFs.onclick  = () => { const el = rv && rv.srcObject ? rv : lv; if (el && el.requestFullscreen) el.requestFullscreen().catch(()=>{}); };
-  if (bStp) bStp.onclick = () => { if (window.localStream) window.localStream.getTracks().forEach(t => t.stop()); if (lv) lv.srcObject = null; if (stage) stage.style.display = "none"; const lc = document.getElementById("lobbyCard"); if (lc) lc.style.display = ""; };
+const btnCam = document.getElementById("btnCam");
+const btnShare = document.getElementById("btnShare");
+const topBar = btnCam ? btnCam.parentElement : null;
+if (!btnCam || !topBar) return;
+
+function attachPicker(btn, kind, label){
+const wrap = document.createElement("span");
+wrap.className = "gf-ctrl-wrap";
+btn.parentNode.insertBefore(wrap, btn);
+wrap.appendChild(btn);
+const arrow = document.createElement("button");
+arrow.type = "button";
+arrow.textContent = "▾";
+arrow.title = "Choisir " + label;
+arrow.style.cssText = "margin-left:2px;padding:6px 8px;border-radius:6px;border:1px solid #3a3a44;background:#1c1c22;color:#fff;cursor:pointer";
+const dd = document.createElement("div");
+dd.className = "gf-dd";
+wrap.appendChild(arrow);
+wrap.appendChild(dd);
+arrow.onclick = async (e) => {
+  e.stopPropagation();
+  document.querySelectorAll(".gf-dd.open").forEach(x => { if (x !== dd) x.classList.remove("open"); });
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === kind);
+  dd.innerHTML = "";
+  devs.forEach((d, i) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.textContent = d.label || (label + " " + (i + 1));
+    item.onclick = () => { dd.classList.remove("open"); startSource(kind, d.deviceId); };
+    dd.appendChild(item);
+  });
+  dd.classList.toggle("open");
+};
+}
+
+const btnMic = document.createElement("button");
+btnMic.id = "btnMic"; btnMic.type = "button"; btnMic.textContent = "Micro";
+btnMic.style.cssText = btnCam.style.cssText || "padding:6px 12px;border-radius:6px;border:1px solid #3a3a44;background:#1c1c22;color:#fff;cursor:pointer";
+btnShare.insertAdjacentElement("afterend", btnMic);
+
+attachPicker(btnCam, "videoinput", "caméra");
+attachPicker(btnMic, "audioinput", "micro");
+if (btnShare) attachPicker(btnShare, "videoinput", "écran");
+document.addEventListener("click", () => document.querySelectorAll(".gf-dd.open").forEach(x => x.classList.remove("open")));
+
+const mainArea = document.querySelector("main") || document.getElementById("lobbyCard")?.parentElement || document.body;
+let stage = document.getElementById("mediaStage");
+if (!stage) {
+stage = document.createElement("div");
+stage.id = "mediaStage";
+stage.innerHTML = '<div style="display:flex;gap:8px;justify-content:flex-end"><button id="btnFs" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #444;background:#222;color:#fff;cursor:pointer">Plein écran</button><button id="btnStop" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #622;background:#3a1414;color:#fff;cursor:pointer">Couper</button></div><div id="gfStageGrid"><video id="localVideo" autoplay muted playsinline></video><video id="remoteVideo" autoplay playsinline style="display:none"></video></div>';
+mainArea.appendChild(stage);
+}
+const lv = document.getElementById("localVideo");
+const rv = document.getElementById("remoteVideo");
+const lc = document.getElementById("lobbyCard");
+let curVideoId = localStorage.getItem("gf_cam_id") || "";
+let curAudioId = localStorage.getItem("gf_mic_id") || "";
+
+async function startSource(kind, deviceId){
+const prev = window.localStream;
+let s;
+if (kind === "screen") {
+  s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 }, audio: true });
+} else if (kind === "audioinput") {
+  curAudioId = deviceId; localStorage.setItem("gf_mic_id", deviceId);
+  s = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: deviceId } }, video: curVideoId ? { deviceId: { exact: curVideoId } } : true });
+} else {
+  curVideoId = deviceId; localStorage.setItem("gf_cam_id", deviceId);
+  s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: deviceId } }, audio: curAudioId ? { deviceId: { exact: curAudioId } } : true });
+}
+window.localStream = s;
+if (lc) lc.style.display = "none";
+stage.classList.add("active");
+if (kind !== "audioinput" && lv) { lv.srcObject = s; await lv.play().catch(()=>{}); }
+if (typeof swapTrack === "function") await swapTrack(s);
+if (prev && prev !== s) prev.getTracks().forEach(t => t.stop());
+}
+
+btnCam.onclick = () => startSource("videoinput", curVideoId).catch(()=>{});
+btnMic.onclick = () => startSource("audioinput", curAudioId).catch(()=>{});
+if (btnShare) btnShare.onclick = () => startSource("screen", "").catch(()=>{});
+document.getElementById("btnFs").onclick = () => { const el = (rv && rv.srcObject) ? rv : lv; el?.requestFullscreen?.().catch(()=>{}); };
+document.getElementById("btnStop").onclick = () => { window.localStream?.getTracks().forEach(t => t.stop()); if (lv) lv.srcObject = null; stage.classList.remove("active"); if (lc) lc.style.display = ""; };
 })();
 </script>
 </body>
 </html>
+
 
 
 
