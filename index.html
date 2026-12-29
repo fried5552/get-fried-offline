@@ -2683,46 +2683,49 @@ setInterval(checkDeploy, 30000);
 <!-- /GF_TOPBAR_LIVE_STATS -->
 <!-- GF_OFFLINE_BANNER_LOCKED -->
 <style id="gf-banner-lock-css">
-[data-gf-locked="true"],
-[data-gf-locked="true"] * {
-filter: none !important;
-backdrop-filter: none !important;
-mix-blend-mode: normal !important;
-}
 #gf-locked-banner {
-display: flex !important;
-align-items: center !important;
+position: relative !important;
+z-index: 20 !important;
+display: block !important;
 width: 100% !important;
-max-width: 340px !important;
-height: 56px !important;
-padding: 4px 8px !important;
+height: 76px !important;
+min-height: 76px !important;
+max-width: none !important;
+padding: 0 !important;
+margin: 0 !important;
 overflow: hidden !important;
-border-radius: 10px !important;
-background: transparent !important;
+border-radius: 0 !important;
+background: #0b0714 !important;
+filter: none !important;
+opacity: 1 !important;
+isolation: isolate !important;
 }
 #gf-locked-banner img {
 width: 100% !important;
 height: 100% !important;
-object-fit: contain !important;
-object-position: left center !important;
+object-fit: cover !important;
+object-position: center !important;
 display: block !important;
+filter: brightness(1.18) contrast(1.08) saturate(1.15) !important;
+opacity: 1 !important;
 }
 </style>
 <script>(function(){
 const lockBanner = () => {
-if (document.getElementById("gf-locked-banner")) return;
+const existing = document.getElementById("gf-locked-banner");
 const candidates = [...document.querySelectorAll("a,span,div,h1,h2,button")];
 const target = candidates.find(el => {
-  if (el.closest('[data-gf-locked="true"]')) return false;
+  if (el.id === "gf-locked-banner" || el.closest("#gf-locked-banner")) return false;
   const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-  return /^(GF\s*)?Get\s*Fried(\s*offline)?$/i.test(t) && el.children.length <= 4 && el.offsetHeight <= 84;
+  return /^(GF\s*)?Get\s*Fried(\s*offline)?$/i.test(t) && el.children.length <= 4 && el.offsetHeight <= 96;
 });
 if (!target) return;
+if (existing) { target.remove(); return; }
 const box = document.createElement("div");
 box.id = "gf-locked-banner";
 box.setAttribute("data-gf-locked", "true");
 const img = document.createElement("img");
-img.src = "./assets/gf-offline-banner.png";
+img.src = "./assets/gf-offline-banner.png?v=locked";
 img.alt = "GetFried offline";
 box.appendChild(img);
 target.replaceWith(box);
@@ -2733,6 +2736,7 @@ new MutationObserver(lockBanner).observe(document.documentElement, { childList: 
 <!-- /GF_OFFLINE_BANNER_LOCKED -->
 </body>
 </html>
+
 
 
 
