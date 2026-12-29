@@ -93,7 +93,8 @@
       <button id="btnCopyId">Copier mon ID</button>
     </div>
     <div class="stage">
-      <div class="card" id="lobbyCard">
+      <div id="mediaStage" style="display:none;flex-direction:column;gap:10px;width:100%;height:calc(100vh - 110px);padding:12px;box-sizing:border-box;"><div style="display:flex;gap:8px;justify-content:flex-end;"><button id="btnSwapSource" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #444;background:#222;color:#fff;cursor:pointer;">Switch source</button><button id="btnFullscreen" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #444;background:#222;color:#fff;cursor:pointer;">Plein écran</button><button id="btnStopMedia" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #622;background:#3a1414;color:#fff;cursor:pointer;">Couper</button></div><div style="display:flex;gap:12px;flex:1;min-height:0;"><video id="localVideo" autoplay muted playsinline style="flex:1;width:100%;height:100%;object-fit:contain;border-radius:10px;background:#000;"></video><video id="remoteVideo" autoplay playsinline style="display:none;flex:1;width:100%;height:100%;object-fit:contain;border-radius:10px;background:#000;"></video></div></div>
+<div class="card" id="lobbyCard">
         <img src="logo.png" alt="Get Fried" />
         <h2 id="roomTitle">Lounge</h2>
         <p style="color:var(--muted);font-size:13px">Connexion directe pair-à-pair — 0 Go sur LiveKit.</p>
@@ -172,9 +173,41 @@ if (autoTarget) document.getElementById("peerIdInput").value = autoTarget;
       await swapTrack(s);
     };
 </script>
-<div id="mediaStage" style="display:flex;gap:12px;width:100%;height:70vh;padding:12px;box-sizing:border-box;"><video id="localVideo" autoplay muted playsinline style="flex:1;width:50%;height:100%;object-fit:cover;border-radius:10px;background:#000;"></video><video id="remoteVideo" autoplay playsinline style="flex:1;width:50%;height:100%;object-fit:cover;border-radius:10px;background:#000;"></video></div>
+
+<script>
+(function(){
+  let mode = "cam";
+  const stage = document.getElementById("mediaStage");
+  const lv = document.getElementById("localVideo");
+  const rv = document.getElementById("remoteVideo");
+  const origSwap = typeof swapTrack === "function" ? swapTrack : null;
+  async function startMode(next){
+    const prev = window.localStream;
+    const s = next === "screen"
+      ? await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 }, audio: true })
+      : await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    mode = next;
+    if (stage) stage.style.display = "flex";
+    const lc = document.getElementById("lobbyCard"); if (lc) lc.style.display = "none";
+    if (lv) { lv.srcObject = s; lv.style.display = "block"; await lv.play().catch(()=>{}); }
+    if (origSwap) await origSwap(s);
+    if (prev && prev !== s) prev.getTracks().forEach(t => t.stop());
+  }
+  const bCam = document.getElementById("btnCam");
+  const bShr = document.getElementById("btnShare");
+  const bSwp = document.getElementById("btnSwapSource");
+  const bFs  = document.getElementById("btnFullscreen");
+  const bStp = document.getElementById("btnStopMedia");
+  if (bCam) bCam.onclick = () => startMode("cam").catch(()=>{});
+  if (bShr) bShr.onclick = () => startMode("screen").catch(()=>{});
+  if (bSwp) bSwp.onclick = () => startMode(mode === "cam" ? "screen" : "cam").catch(()=>{});
+  if (bFs)  bFs.onclick  = () => { const el = rv && rv.srcObject ? rv : lv; if (el && el.requestFullscreen) el.requestFullscreen().catch(()=>{}); };
+  if (bStp) bStp.onclick = () => { if (window.localStream) window.localStream.getTracks().forEach(t => t.stop()); if (lv) lv.srcObject = null; if (stage) stage.style.display = "none"; const lc = document.getElementById("lobbyCard"); if (lc) lc.style.display = ""; };
+})();
+</script>
 </body>
 </html>
+
 
 
 
