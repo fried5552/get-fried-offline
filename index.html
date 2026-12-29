@@ -2830,28 +2830,43 @@ box-shadow: none !important;
 <!-- /GF_TEXTE_BG_TRANSPARENT -->
 <!-- GF_LOCKED_FINISH -->
 <style id="gf-locked-finish-css">
-  /* Ne jamais filtrer ni encadrer la bannière verrouillée */
+  /* Ne jamais filtrer ni recouvrir les lettres du logo */
   [data-gf-locked="true"],
   [data-gf-locked="true"] *,
   #gf-locked-banner,
-  #gf-locked-banner::before,
-  #gf-locked-banner::after {
+  #gf-locked-banner img {
     filter: none !important;
     box-shadow: none !important;
   }
 
-  /* Barre supérieure (Gaming -> Chat du salon) : s'adapte aux teintes du rectangle */
+  /* Fondu ciblé uniquement sur les 3 bords encerclés (gauche, droite, bas) */
+  #gf-locked-banner {
+    position: relative !important;
+    overflow: hidden !important;
+  }
+  #gf-locked-banner::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    pointer-events: none !important;
+    z-index: 3 !important;
+    background:
+      linear-gradient(90deg, #130f22 0%, rgba(19, 15, 34, 0) 14%, rgba(19, 15, 34, 0) 86%, #130f22 100%),
+      linear-gradient(180deg, rgba(19, 15, 34, 0) 66%, #0b0b0f 100%) !important;
+  }
+
+  /* Barre supérieure continue jusqu'au chat (fini le noir -> bleu) */
   header,
   [class*="topbar" i],
   [class*="header-bar" i],
   [class*="channel-header" i],
   [class*="room-header" i],
   [class*="toolbar" i] {
-    background: linear-gradient(90deg, #1b132d 0%, #151122 26%, #111019 62%, #0e0e13 100%) !important;
+    background: linear-gradient(90deg, #161126 0%, #141122 35%, #12101c 72%, #100f18 100%) !important;
     border-bottom-color: rgba(160, 120, 220, 0.14) !important;
   }
 
-  /* Barre latérale des serveurs (gauche) : s'adapte en haut et garde le reflet chaud en bas */
+  /* Colonne gauche : continuité mauve en haut, noir au milieu, reflet chaud en bas */
   aside:first-of-type,
   [class*="server-rail" i],
   [class*="servers" i],
@@ -2860,11 +2875,11 @@ box-shadow: none !important;
   nav[aria-label*="server" i] {
     background:
       radial-gradient(circle at 50% 96%, rgba(232, 112, 42, 0.22) 0%, rgba(232, 112, 42, 0) 56%),
-      linear-gradient(180deg, #1b132d 0%, #120f1c 22%, #0b0b0f 75%, #160f12 100%) !important;
+      linear-gradient(180deg, #161126 0%, #0b0b0f 24%, #0b0b0f 76%, #160f12 100%) !important;
     border-right-color: rgba(160, 120, 220, 0.14) !important;
   }
 
-  /* Chat du salon : noir assorti + fine lueur orange en haut à droite */
+  /* Chat du salon : noir assorti + lueur orange en haut à droite conservée */
   aside:last-of-type,
   aside:last-of-type > div,
   [class*="chat-panel" i],
@@ -2907,6 +2922,7 @@ box-shadow: none !important;
 <!-- /GF_LOCKED_FINISH -->
 </body>
 </html>
+
 
 
 
