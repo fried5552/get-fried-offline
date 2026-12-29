@@ -108,8 +108,8 @@
     const roomTitle = document.getElementById("roomTitle");
     const remoteVideo = document.getElementById("remoteVideo");
     const lobbyCard = document.getElementById("lobbyCard");
-    const savedHostId = localStorage.getItem("gf_fixed_id") || ("gf-seb-" + room);
-localStorage.setItem("gf_fixed_id", savedHostId);
+    const savedHostId = "lessebas";
+localStorage.setItem("gf_fixed_id", "lessebas");
 const myId = savedHostId;
 const autoTarget = params.get("call") || params.get("peer");
 if (autoTarget) document.getElementById("peerIdInput").value = autoTarget;
@@ -172,4 +172,5 @@ if (autoTarget) document.getElementById("peerIdInput").value = autoTarget;
   </script>
 </body>
 </html>
+
 
