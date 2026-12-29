@@ -1,0 +1,170 @@
+﻿<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Get Fried Offline</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#09090b" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #111114;
+      --panel-2: #18181d;
+      --border: #27272f;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand img { width: 32px; height: 32px; object-fit: contain; }
+    .room-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    .room-btn.active { background: var(--panel-2); border-color: var(--border); color: var(--text); }
+    main { display: flex; flex-direction: column; padding: 18px; gap: 14px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+    input, button, select {
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    }
+    button { cursor: pointer; }
+    button.primary { background: #e4e4e7; color: #09090b; font-weight: 600; border-color: #e4e4e7; }
+    .stage {
+      flex: 1; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; display: grid; place-items: center; padding: 20px; position: relative;
+    }
+    .card { text-align: center; max-width: 360px; }
+    .card img { width: 64px; height: 64px; object-fit: contain; margin-bottom: 10px; }
+    video { width: 100%; max-height: 70vh; border-radius: 10px; background: #000; display: none; }
+    .status { font-size: 12px; color: var(--muted); margin-top: auto; }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <img src="logo.png" alt="Get Fried" />
+      <span>Get Fried Offline</span>
+    </div>
+    <div>
+      <button class="room-btn active" data-room="lounge">Lounge</button>
+      <button class="room-btn" data-room="gaming">Gaming</button>
+      <button class="room-btn" data-room="stream">Stream</button>
+      <button class="room-btn" data-room="studio">Studio</button>
+    </div>
+    <div class="status" id="status">Mode P2P (2 appareils max) — prêt</div>
+  </aside>
+  <main>
+    <div class="topbar">
+      <input id="peerIdInput" placeholder="ID de ton ami (ex: gf-lounge-ami)" style="flex:1;min-width:190px" />
+      <button class="primary" id="btnConnect">Rejoindre le salon</button>
+      <button id="btnCam">Caméra</button>
+      <button id="btnShare">Partage d'écran</button>
+      <button id="btnCopyId">Copier mon ID</button>
+    </div>
+    <div class="stage">
+      <div class="card" id="lobbyCard">
+        <img src="logo.png" alt="Get Fried" />
+        <h2 id="roomTitle">Lounge</h2>
+        <p style="color:var(--muted);font-size:13px">Connexion directe pair-à-pair — 0 Go sur LiveKit.</p>
+      </div>
+      <video id="remoteVideo" autoplay playsinline controls></video>
+    </div>
+  </main>
+  <script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+    const params = new URLSearchParams(location.search);
+    let room = params.get("room") || "lounge";
+    const statusEl = document.getElementById("status");
+    const roomTitle = document.getElementById("roomTitle");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const lobbyCard = document.getElementById("lobbyCard");
+    const myId = "gf-" + room + "-" + Math.random().toString(36).slice(2, 7);
+    const peer = new Peer(myId);
+    let localStream = null, activeCall = null;
+
+    function setRoom(r) {
+      room = r;
+      roomTitle.textContent = r[0].toUpperCase() + r.slice(1);
+      document.querySelectorAll(".room-btn").forEach(b => b.classList.toggle("active", b.dataset.room === r));
+    }
+    document.querySelectorAll(".room-btn").forEach(b => b.onclick = () => setRoom(b.dataset.room));
+    setRoom(room);
+
+    peer.on("open", id => statusEl.textContent = "Mon ID : " + id);
+    peer.on("call", async call => {
+      if (!localStream) {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      }
+      call.answer(localStream);
+      attachCall(call);
+    });
+
+    function attachCall(call) {
+      activeCall = call;
+      call.on("stream", s => {
+        lobbyCard.style.display = "none";
+        remoteVideo.style.display = "block";
+        remoteVideo.srcObject = s;
+        statusEl.textContent = "Connecté en P2P avec " + call.peer;
+      });
+    }
+
+    document.getElementById("btnCopyId").onclick = () => {
+      navigator.clipboard?.writeText(myId);
+      statusEl.textContent = "ID copié : " + myId;
+    };
+
+    document.getElementById("btnConnect").onclick = async () => {
+      const target = document.getElementById("peerIdInput").value.trim();
+      if (!target) return;
+      if (!localStream) localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      attachCall(peer.call(target, localStream));
+    };
+
+    async function swapTrack(newStream) {
+      localStream = newStream;
+      const sender = activeCall?.peerConnection?.getSenders?.().find(s => s.track && newStream.getVideoTracks()[0]);
+      if (sender) await sender.replaceTrack(newStream.getVideoTracks()[0]);
+    }
+
+    document.getElementById("btnCam").onclick = async () => {
+      const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      await swapTrack(s);
+    };
+    document.getElementById("btnShare").onclick = async () => {
+      const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 }, audio: true });
+      await swapTrack(s);
+    };
+  </script>
+</body>
+</html>
