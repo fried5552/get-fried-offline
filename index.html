@@ -2849,8 +2849,42 @@ new MutationObserver(lockBanner).observe(document.documentElement, { childList: 
   new MutationObserver(hideTexteHeader).observe(document.documentElement, { childList: true, subtree: true });
 })();</script>
 <!-- /GF_HIDE_TEXTE_LABEL -->
+<!-- GF_FINAL_BLEND -->
+<style id="gf-final-blend-css">
+  [data-gf-locked="true"],
+  [data-gf-locked="true"] img {
+    filter: none !important;
+  }
+
+  #gf-locked-banner {
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  #gf-locked-banner::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    pointer-events: none !important;
+    z-index: 3 !important;
+    background:
+      linear-gradient(90deg, rgba(18, 19, 25, 0.72) 0%, rgba(18, 19, 25, 0) 14%, rgba(18, 19, 25, 0) 86%, rgba(18, 19, 25, 0.72) 100%),
+      linear-gradient(180deg, rgba(18, 19, 25, 0) 68%, rgba(18, 19, 25, 0.65) 100%) !important;
+  }
+
+  /* Aligner le panneau Chat du salon sur le même gris que la colonne des salons */
+  aside:last-of-type,
+  [class*="chat-panel" i],
+  [class*="chat-sidebar" i],
+  [class*="right-sidebar" i] {
+    background-color: #121318 !important;
+    background-image: none !important;
+  }
+</style>
+<!-- /GF_FINAL_BLEND -->
 </body>
 </html>
+
 
 
 
