@@ -349,170 +349,44 @@ refreshDevices();
 })();
 </script>
 <script>(function(){const FIXED_ID=localStorage.getItem("gf_fixed_id")||"lessebas";localStorage.setItem("gf_fixed_id",FIXED_ID);let peer=null,activeCall=null,dataConn=null,localStream=null,p2pMic=true,p2pCam=false,p2pScreen=false;const $=id=>document.getElementById(id);function ensureLocalTile(label){const grid=$("video-grid"),empty=$("empty-state"),layout=$("video-layout");if(empty)empty.style.display="none";if(layout)layout.style.display="flex";let tile=$("p2p-local-tile");if(!tile&&grid){tile=document.createElement("div");tile.className="tile";tile.id="p2p-local-tile";const v=document.createElement("video");v.id="p2p-local-video";v.autoplay=true;v.muted=true;v.playsInline=true;const tag=document.createElement("div");tag.className="name-tag";tag.textContent=label+" (Moi)";tile.append(v,tag);grid.prepend(tile);}return $("p2p-local-video");}function ensureRemoteTile(stream){const grid=$("video-grid"),empty=$("empty-state"),layout=$("video-layout");if(empty)empty.style.display="none";if(layout)layout.style.display="flex";let tile=$("p2p-remote-tile");if(!tile&&grid){tile=document.createElement("div");tile.className="tile";tile.id="p2p-remote-tile";const v=document.createElement("video");v.id="p2p-remote-video";v.autoplay=true;v.playsInline=true;const tag=document.createElement("div");tag.className="name-tag";tag.textContent="Ami (P2P)";tile.append(v,tag);grid.append(tile);}const rv=$("p2p-remote-video");if(rv){rv.srcObject=stream;rv.play().catch(()=>{});}}async function replaceVideoSender(stream){const pc=activeCall&&activeCall.peerConnection;const track=stream&&stream.getVideoTracks()[0];if(pc&&track){const sender=pc.getSenders().find(s=>s.track&&s.track.kind==="video");if(sender)await sender.replaceTrack(track).catch(()=>{});}}function bindCall(call){activeCall=call;call.on("stream",s=>ensureRemoteTile(s));call.on("close",()=>{$("p2p-remote-tile")?.remove();activeCall=null;});}function initPeer(){if(typeof Peer==="undefined")return;peer=new Peer(FIXED_ID,{debug:1});peer.on("open",id=>{const st=$("status");if(st){st.textContent="P2P : "+id;st.className="connected";}const sub=$("user-sub");if(sub)sub.textContent="ID : "+id;});peer.on("connection",conn=>{dataConn=conn;conn.on("data",d=>{if(d&&d.type==="chat"&&typeof addChatMessage==="function")addChatMessage(d.author||"Ami",d.text);});});peer.on("call",async call=>{if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}).catch(()=>null);call.answer(localStream);bindCall(call);});}window.addEventListener("load",()=>{initPeer();const params=new URLSearchParams(location.search);const target=params.get("call")||params.get("peer");const joinBtn=$("join-btn");if(joinBtn)joinBtn.onclick=async()=>{const peerId=target||prompt("ID P2P de ton ami (ex. lessebas) :","lessebas");if(!peerId||!peer)return;if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}).catch(()=>null);dataConn=peer.connect(peerId.trim());dataConn.on("data",d=>{if(d&&d.type==="chat"&&typeof addChatMessage==="function")addChatMessage(d.author||"Ami",d.text);});const call=peer.call(peerId.trim(),localStream);if(call)bindCall(call);document.body.classList.add("in-call");if($("chat-input"))$("chat-input").disabled=false;if($("chat-send"))$("chat-send").disabled=false;};const camBtn=$("dock-cam-btn");if(camBtn)camBtn.onclick=async()=>{const name=($("username")?.value||"Fried").trim();if(!p2pCam){const s=await navigator.mediaDevices.getUserMedia({video:true,audio:true});localStream=s;p2pCam=true;p2pScreen=false;const lv=ensureLocalTile(name);if(lv){lv.srcObject=s;lv.play().catch(()=>{});}await replaceVideoSender(s);}else{localStream?.getVideoTracks().forEach(t=>t.stop());p2pCam=false;$("p2p-local-tile")?.remove();}camBtn.classList.toggle("active",p2pCam);};const scrBtn=$("dock-screen-btn");if(scrBtn)scrBtn.onclick=async()=>{const name=($("username")?.value||"Fried").trim();if(!p2pScreen){const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:60},audio:true});localStream=s;p2pScreen=true;p2pCam=false;const lv=ensureLocalTile(name+" (Écran)");if(lv){lv.srcObject=s;lv.play().catch(()=>{});}await replaceVideoSender(s);}else{localStream?.getTracks().forEach(t=>t.stop());p2pScreen=false;$("p2p-local-tile")?.remove();}scrBtn.classList.toggle("active",p2pScreen);};const micBtn=$("mic-btn");if(micBtn)micBtn.onclick=()=>{p2pMic=!p2pMic;localStream?.getAudioTracks().forEach(t=>t.enabled=p2pMic);micBtn.classList.toggle("muted",!p2pMic);};const stopBtn=$("dock-stop-btn");if(stopBtn)stopBtn.onclick=()=>{activeCall?.close();localStream?.getTracks().forEach(t=>t.stop());localStream=null;p2pCam=false;p2pScreen=false;$("p2p-local-tile")?.remove();$("p2p-remote-tile")?.remove();document.body.classList.remove("in-call");if($("video-layout"))$("video-layout").style.display="none";if($("empty-state"))$("empty-state").style.display="block";};const chatForm=$("chat-form");if(chatForm)chatForm.onsubmit=e=>{e.preventDefault();const inp=$("chat-input"),txt=inp?.value.trim();if(!txt)return;const author=($("username")?.value||"Fried").trim();if(dataConn&&dataConn.open)dataConn.send({type:"chat",author,text:txt});if(typeof addChatMessage==="function")addChatMessage(author,txt);inp.value="";};});})();</script>
+
 <!-- GF_P2P_VOICE -->
 <style>
-  #gf-p2p-voice{position:fixed;right:14px;bottom:14px;z-index:99995;width:310px;background:#14131d;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px;color:#f3f4f6;font-family:system-ui,sans-serif;box-shadow:0 14px 36px rgba(0,0,0,.6)}
-  #gf-p2p-voice .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.84rem;font-weight:700;margin-bottom:8px}
-  #gf-p2p-voice .row{display:flex;align-items:center;gap:6px;margin-bottom:7px}
-  #gf-p2p-voice input[type=text]{flex:1;padding:6px 8px;border-radius:8px;border:1px solid #2e2d40;background:#0c0b12;color:#fff;font-size:.8rem}
-  #gf-p2p-voice button{padding:6px 9px;border-radius:8px;border:1px solid #333247;background:#1e1d2b;color:#fff;font-size:.78rem;cursor:pointer}
-  #gf-p2p-voice button.on{background:#23a55a;border-color:#23a55a;color:#07130c;font-weight:700}
-  #gf-p2p-voice button.mut{background:#dc2626;border-color:#dc2626}
-  #gf-p2p-voice .vol{display:flex;flex-direction:column;gap:2px;font-size:.73rem;color:#b8bac8;margin-bottom:6px}
-  #gf-p2p-voice input[type=range]{width:100%;accent-color:#ff5a1f}
-  .gf-bubble{position:fixed;z-index:99999;display:none;flex-direction:column;gap:4px;min-width:220px;max-height:240px;overflow:auto;background:#15141f;border:1px solid #3a3952;border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.65)}
-  .gf-bubble.open{display:flex}
-  .gf-bubble button{text-align:left;background:transparent;border:0;color:#eee;padding:7px 9px;border-radius:8px;font-size:.8rem;cursor:pointer}
-  .gf-bubble button:hover{background:#2a283d}
+#gf-vol-dock{position:fixed;right:14px;bottom:14px;z-index:99990;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:#14131d;border:1px solid rgba(255,255,255,.14);color:#f3f4f6;font-size:.78rem;box-shadow:0 10px 26px rgba(0,0,0,.55)}
+#gf-vol-dock label{display:flex;align-items:center;gap:5px;color:#d1d5db}
+#gf-vol-dock input[type=range]{width:84px;accent-color:#ff5a1f}
+#gf-vol-dock button{padding:5px 9px;border-radius:8px;border:1px solid #333247;background:#1e1d2b;color:#fff;cursor:pointer;font-size:.76rem}
+#gf-vol-dock button.mut{background:#dc2626;border-color:#dc2626}
 </style>
-<div id="gf-p2p-voice">
-  <div class="hd"><span>Canal vocal P2P</span><span id="gf-p2p-state" style="font-size:.72rem;color:#9ca3af;">lessebas</span></div>
-  <div class="row">
-    <input id="gf-p2p-target" type="text" placeholder="ID ami (ex. lessebas)" />
-    <button id="gf-p2p-call" type="button">Appeler</button>
-    <button id="gf-p2p-hang" type="button" class="mut">Fin</button>
-  </div>
-  <div class="row" style="flex-wrap:wrap;">
-    <button id="gf-self-mute" type="button">Mon micro</button>
-    <button id="gf-mic-arrow" type="button">▾</button>
-    <button id="gf-peer-mute" type="button">Muter ami</button>
-    <button id="gf-cam-arrow" type="button">Cam ▾</button>
-    <button id="gf-scr-btn" type="button">Écran</button>
-  </div>
-  <div class="vol"><span>Mon volume micro: <b id="gf-in-v">100%</b></span><input id="gf-in-vol" type="range" min="0" max="200" value="100" /></div>
-  <div class="vol"><span>Volume ami: <b id="gf-out-v">100%</b></span><input id="gf-out-vol" type="range" min="0" max="150" value="100" /></div>
+<div id="gf-vol-dock">
+<button id="gf-peer-mute-btn" type="button">Muter ami</button>
+<label>Micro <input id="gf-dock-in" type="range" min="0" max="200" value="100" /><span id="gf-dock-in-v">100%</span></label>
+<label>Ami <input id="gf-dock-out" type="range" min="0" max="150" value="100" /><span id="gf-dock-out-v">100%</span></label>
 </div>
-<div id="gf-bubble" class="gf-bubble"></div>
 <script>
 (function(){
-  const MY_ID = localStorage.getItem("gf_fixed_id") || "lessebas";
-  const $ = id => document.getElementById(id);
-  const bubble = $("gf-bubble");
-  let peer = window.__gfPeer || null, call = null, localRaw = null, outStream = null;
-  let audioCtx = null, gainNode = null, selfMuted = false, peerMuted = false, remoteAudio = null;
-
-  ["gfBottomBar","btnSwapSource","btnFullscreen","btnStopMedia"].forEach(id => { const el = $(id); if (el) el.remove(); });
-
-  function ensureAudioGraph(stream){
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (!gainNode) {
-      gainNode = audioCtx.createGain();
-      const dest = audioCtx.createMediaStreamDestination();
-      gainNode.connect(dest);
-      outStream = dest.stream;
-    }
-    if (stream && stream.getAudioTracks().length) {
-      const src = audioCtx.createMediaStreamSource(new MediaStream([stream.getAudioTracks()[0]]));
-      src.connect(gainNode);
-    }
-    gainNode.gain.value = (Number($("gf-in-vol").value) || 100) / 100;
-    return outStream;
-  }
-
-  async function replaceTrackKind(kind, track){
-    const pc = call && call.peerConnection;
-    if (!pc || !track) return;
-    const sender = pc.getSenders().find(s => s.track && s.track.kind === kind);
-    if (sender) await sender.replaceTrack(track).catch(()=>{});
-  }
-
-  function attachRemote(stream){
-    if (!remoteAudio) { remoteAudio = document.createElement("audio"); remoteAudio.autoplay = true; document.body.appendChild(remoteAudio); }
-    remoteAudio.srcObject = stream;
-    remoteAudio.muted = peerMuted;
-    remoteAudio.volume = Math.min(1, (Number($("gf-out-vol").value) || 100) / 100);
-    remoteAudio.play().catch(()=>{});
-  }
-
-  function bindCall(c){
-    call = c;
-    $("gf-p2p-state").textContent = "En appel";
-    c.on("stream", attachRemote);
-    c.on("close", () => { call = null; $("gf-p2p-state").textContent = MY_ID; });
-  }
-
-  function startPeer(){
-    if (typeof Peer === "undefined") return;
-    if (!peer) { peer = new Peer(MY_ID, { debug: 0 }); window.__gfPeer = peer; }
-    peer.on("open", id => { $("gf-p2p-state").textContent = id; });
-    peer.on("call", async c => {
-      if (!localRaw) localRaw = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }).catch(()=>null);
-      const sendStream = localRaw ? ensureAudioGraph(localRaw) : null;
-      c.answer(sendStream);
-      bindCall(c);
-    });
-  }
-
-  async function openPicker(anchor, kind, onPick){
-    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === kind);
-    bubble.innerHTML = "";
-    devs.forEach((d, i) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = d.label || (kind + " " + (i + 1));
-      b.onclick = () => { bubble.classList.remove("open"); onPick(d.deviceId); };
-      bubble.appendChild(b);
-    });
-    const r = anchor.getBoundingClientRect();
-    bubble.style.left = Math.max(8, r.left - 140) + "px";
-    bubble.style.top = Math.max(8, r.top - 160) + "px";
-    bubble.classList.add("open");
-  }
-
-  document.addEventListener("click", e => { if (!bubble.contains(e.target) && !e.target.closest("#gf-mic-arrow,#gf-cam-arrow")) bubble.classList.remove("open"); });
-
-  $("gf-p2p-call").onclick = async () => {
-    const target = $("gf-p2p-target").value.trim();
-    if (!target || !peer) return;
-    localRaw = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-    const sendStream = ensureAudioGraph(localRaw);
-    bindCall(peer.call(target, sendStream));
-  };
-  $("gf-p2p-hang").onclick = () => { if (call) call.close(); call = null; $("gf-p2p-state").textContent = MY_ID; };
-  $("gf-self-mute").onclick = e => {
-    selfMuted = !selfMuted;
-    (localRaw?.getAudioTracks() || []).forEach(t => t.enabled = !selfMuted);
-    e.target.classList.toggle("mut", selfMuted);
-  };
-  $("gf-peer-mute").onclick = e => {
-    peerMuted = !peerMuted;
-    if (remoteAudio) remoteAudio.muted = peerMuted;
-    e.target.classList.toggle("mut", peerMuted);
-  };
-  $("gf-in-vol").oninput = e => {
-    const v = Number(e.target.value);
-    $("gf-in-v").textContent = v + "%";
-    if (gainNode) gainNode.gain.value = v / 100;
-  };
-  $("gf-out-vol").oninput = e => {
-    const v = Number(e.target.value);
-    $("gf-out-v").textContent = v + "%";
-    if (remoteAudio) remoteAudio.volume = Math.min(1, v / 100);
-  };
-  $("gf-mic-arrow").onclick = e => { e.stopPropagation(); openPicker(e.currentTarget, "audioinput", async id => {
-    localRaw = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: id } }, video: false });
-    const s = ensureAudioGraph(localRaw);
-    await replaceTrackKind("audio", s.getAudioTracks()[0]);
-  }); };
-  $("gf-cam-arrow").onclick = e => { e.stopPropagation(); openPicker(e.currentTarget, "videoinput", async id => {
-    const s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id } }, audio: false });
-    const lv = $("p2p-local-video") || $("localVideo");
-    if (lv) { lv.srcObject = s; lv.play().catch(()=>{}); }
-    await replaceTrackKind("video", s.getVideoTracks()[0]);
-  }); };
-  $("gf-scr-btn").onclick = async () => {
-    const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 }, audio: true });
-    const lv = $("p2p-local-video") || $("localVideo");
-    if (lv) { lv.srcObject = s; lv.play().catch(()=>{}); }
-    await replaceTrackKind("video", s.getVideoTracks()[0]);
-  };
-
-  window.addEventListener("load", startPeer);
+const $ = id => document.getElementById(id);
+let muted = false;
+function getRemoteMedia(){ return [...document.querySelectorAll("audio,video")].filter(el => !el.muted && el.id !== "localVideo" && el.id !== "p2p-local-video"); }
+function syncRemote(){
+const v = Math.min(1, (Number($("gf-dock-out")?.value) || 100) / 100);
+getRemoteMedia().forEach(el => { el.muted = muted; el.volume = v; });
+}
+$("gf-peer-mute-btn")?.addEventListener("click", e => { muted = !muted; e.target.classList.toggle("mut", muted); e.target.textContent = muted ? "Ami muet" : "Muter ami"; syncRemote(); });
+$("gf-dock-out")?.addEventListener("input", e => { $("gf-dock-out-v").textContent = e.target.value + "%"; syncRemote(); });
+$("gf-dock-in")?.addEventListener("input", e => {
+const val = Number(e.target.value);
+$("gf-dock-in-v").textContent = val + "%";
+const s = document.getElementById("quick-input-vol");
+if (s) { s.value = val; s.dispatchEvent(new Event("input")); }
+});
+setInterval(syncRemote, 1500);
 })();
 </script>
 <!-- /GF_P2P_VOICE -->
 </body>
 </html>
+
 
 
 
