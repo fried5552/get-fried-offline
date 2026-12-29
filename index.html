@@ -2683,94 +2683,95 @@ setInterval(checkDeploy, 30000);
 <!-- /GF_TOPBAR_LIVE_STATS -->
 <!-- GF_OFFLINE_THEME -->
 <style id="gf-offline-style">
-/* Retire tout grisage global hérité du test précédent */
-body, #app, main, aside, nav, header, section,
-[class*="panel"], [class*="sidebar"], [class*="topbar"], [class*="card"] {
-filter: none !important;
+/* Monochrome léger sur le chrome sans tuer les repères actifs */
+#app, main, aside, nav, header, section,
+[class*="panel"], [class*="sidebar"], [class*="topbar"] {
+filter: saturate(0.35) contrast(1.02);
 }
 
-/* Logo GF agrandi, couleurs d'origine, légèrement poussé vers la gauche */
+/* Carte de marque : GF plus grand à gauche, GetFried + offline alignés */
 #gf-offline-brand-wrap {
-display: inline-flex !important;
+display: flex !important;
 align-items: center !important;
-gap: 8px !important;
-margin-left: -10px !important;
-margin-right: 10px !important;
+justify-content: flex-start !important;
+gap: 12px !important;
+width: 100% !important;
+padding: 6px 10px 6px 4px !important;
 filter: none !important;
 }
-#gf-offline-brand-wrap img,
-#gf-offline-brand-wrap svg,
 #gf-offline-gf-icon {
-width: 44px !important;
-height: 44px !important;
-min-width: 44px !important;
+width: 52px !important;
+height: 52px !important;
+min-width: 52px !important;
 flex: 0 0 auto !important;
 filter: none !important;
 }
-
-/* Get Fried : casse d'origine (G et F majuscules), mots rapprochés + reflets */
 #gf-offline-stack {
-display: inline-flex !important;
+display: flex !important;
 flex-direction: column !important;
-align-items: flex-end !important;
-line-height: 1.02 !important;
+align-items: flex-start !important;
+justify-content: center !important;
+line-height: 1.05 !important;
+flex: 1 1 auto !important;
 }
 #gf-offline-wordmark {
 font-weight: 800 !important;
-font-size: 18px !important;
-letter-spacing: -0.04em !important;
-color: #ffffff !important;
-text-shadow: 0 0 10px rgba(255, 115, 64, 0.55), 0 0 20px rgba(64, 180, 255, 0.35) !important;
+font-size: 20px !important;
+letter-spacing: -0.02em !important;
+color: #f5f7fa !important;
 white-space: nowrap !important;
 }
 #gf-offline-sub {
 margin-top: 3px !important;
-margin-right: 2px !important;
+align-self: flex-end !important;
 font-size: 11px !important;
 font-weight: 800 !important;
-letter-spacing: 0.06em !important;
+letter-spacing: 0.08em !important;
 color: #ff3b30 !important;
-text-shadow: 0 0 8px rgba(255, 59, 48, 0.45) !important;
 white-space: nowrap !important;
 }
 
-/* Garder Rejoindre le salon, mute et raccrochage bien visibles en couleur */
+/* Garder les boutons critiques et le GF central en pleine couleur */
+#gf-offline-brand-wrap,
+[class*="hero"] svg,
+[class*="lobby"] svg,
 button[class*="join" i],
 button[id*="join" i],
-[class*="join-btn" i],
 button[aria-label*="mute" i],
 button[aria-label*="micro" i],
 button[aria-label*="hangup" i],
 button[aria-label*="leave" i],
-button[aria-label*="raccroch" i],
-[class*="mute" i],
-[class*="hangup" i],
-[class*="leave" i] {
+button[aria-label*="raccroch" i] {
 filter: none !important;
 }
 </style>
 <script>(function(){
 const cleanText = (el) => (el.textContent || "").replace(/\s+/g, " ").trim();
+const pickBestLogo = () => {
+const svgs = [...document.querySelectorAll("svg")];
+return svgs.find(s => !s.closest("#gf-offline-brand-wrap") && s.getBoundingClientRect().width >= 24 && s.getBoundingClientRect().height >= 24)
+  || document.querySelector("#gf-offline-brand-wrap svg");
+};
 const applyBrand = () => {
 const candidates = [...document.querySelectorAll("a,span,div,h1,h2,button")];
 const target = candidates.find(el => {
   if (el.closest("#gf-offline-brand-wrap")) return false;
   const t = cleanText(el);
-  return /^(GF\s*)?Get\s*Fried$/i.test(t) && el.children.length <= 3 && el.offsetHeight <= 72;
+  return /^(GF\s*)?Get\s*Fried$/i.test(t) && el.children.length <= 3 && el.offsetHeight <= 76;
 });
 if (!target || document.getElementById("gf-offline-brand-wrap")) return;
 
-const wrap = document.createElement("span");
+const wrap = document.createElement("div");
 wrap.id = "gf-offline-brand-wrap";
 
-const existingMedia = target.querySelector("img,svg");
-if (existingMedia) {
-  const clone = existingMedia.cloneNode(true);
-  clone.id = "gf-offline-gf-icon";
-  wrap.appendChild(clone);
+const srcLogo = pickBestLogo();
+if (srcLogo) {
+  const icon = srcLogo.cloneNode(true);
+  icon.id = "gf-offline-gf-icon";
+  wrap.appendChild(icon);
 }
 
-const stack = document.createElement("span");
+const stack = document.createElement("div");
 stack.id = "gf-offline-stack";
 
 const word = document.createElement("span");
@@ -2785,24 +2786,14 @@ stack.append(word, sub);
 wrap.appendChild(stack);
 target.replaceWith(wrap);
 };
-
-const boostJoinButton = () => {
-const btns = [...document.querySelectorAll("button")];
-const join = btns.find(b => /rejoindre le salon/i.test(cleanText(b)));
-if (join) {
-  join.style.background = "#e85d22";
-  join.style.color = "#ffffff";
-  join.style.borderColor = "#ff7a3d";
-}
-};
-
-const run = () => { applyBrand(); boostJoinButton(); };
+const run = () => { applyBrand(); };
 run();
 new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
 })();</script>
 <!-- /GF_OFFLINE_THEME -->
 </body>
 </html>
+
 
 
 
