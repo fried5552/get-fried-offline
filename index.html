@@ -1,393 +1,2761 @@
-﻿<!doctype html>
+﻿<!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Get Fried Offline</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#09090b" />
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js">
-</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Get Fried</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
   <style>
     :root {
-      --bg: #09090b;
-      --panel: #111114;
-      --panel-2: #18181d;
-      --border: #27272f;
-      --text: #f4f4f5;
-      --muted: #a1a1aa;
+      --bg-stage: #050507;
+      --bg-servers: #0b0a12;
+      --bg-channels: #12111b;
+      --panel-solid: #181622;
+      --border: rgba(255, 255, 255, 0.09);
+      --accent-1: #7c3aed;
+      --accent-2: #14b8a6;
+      --accent-3: #ff5a1f;
+      --green: #23a55a;
+      --danger: #dc2626;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      height: 100vh;
-      display: grid;
-      grid-template-columns: 260px 1fr;
-    }
-    aside {
-      background: var(--panel);
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg-stage); color: var(--text); height: 100vh; overflow: hidden; display: flex; }
+
+    .svg-ico { width: 17px; height: 17px; display: block; flex-shrink: 0; }
+    .svg-ico-sm { width: 12px; height: 12px; display: block; flex-shrink: 0; }
+
+    .servers-bar {
+      width: 66px;
+      background:
+        radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent-1) 30%, transparent), transparent 46%),
+        radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--accent-3) 26%, transparent), transparent 44%),
+        var(--bg-servers);
       border-right: 1px solid var(--border);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 12px 0; gap: 10px; flex-shrink: 0; overflow-y: auto; z-index: 20;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-    .brand img { width: 32px; height: 32px; object-fit: contain; }
-    .room-btn {
-      width: 100%;
-      text-align: left;
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-      margin-bottom: 4px;
+    .server-icon {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: #1d1b29; border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.84rem; color: var(--text);
+      cursor: pointer; overflow: hidden; background-size: cover; background-position: center;
+      flex-shrink: 0; transition: border-radius 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .room-btn.active { background: var(--panel-2); border-color: var(--border); color: var(--text); }
-    main { display: flex; flex-direction: column; padding: 18px; gap: 14px; }
+    .server-icon:hover { border-radius: 15px; border-color: var(--accent-3); box-shadow: 0 0 14px color-mix(in srgb, var(--accent-3) 45%, transparent); }
+    .server-icon.active {
+      border-radius: 15px; border: 3px solid var(--accent-3);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--accent-3) 65%, transparent);
+    }
+    .server-add { background: rgba(20, 184, 166, 0.14); border: 1px dashed var(--accent-2); color: var(--accent-2); font-size: 1.45rem; }
+
+    .admin-only { display: none !important; }
+    body.is-admin .admin-only { display: flex !important; }
+    .admin-only-block { display: none !important; }
+    body.is-admin .admin-only-block { display: block !important; }
+
+    .channels-bar {
+      width: 252px;
+      background:
+        radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--accent-1) 20%, transparent), transparent 44%),
+        radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 46%),
+        var(--bg-channels);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; flex-shrink: 0;
+      transition: width 0.16s ease, opacity 0.14s ease;
+    }
+    .channels-bar.collapsed { width: 0; opacity: 0; overflow: hidden; pointer-events: none; border-right: none; }
+
+    .server-banner {
+      height: 88px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent-1) 42%, transparent), color-mix(in srgb, var(--accent-2) 22%, transparent));
+      background-size: cover; background-position: center;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; padding: 0 12px; position: relative;
+    }
+    .server-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(8, 8, 12, 0.25), rgba(6, 6, 10, 0.9)); }
+    .brand-row { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 11px; width: 100%; }
+    .brand-logo { width: 54px; height: 54px; object-fit: contain; border-radius: 12px; flex-shrink: 0; filter: drop-shadow(0 0 12px rgba(255, 90, 31, 0.4)); }
+    .brand-title {
+      font-family: 'Outfit', 'Segoe UI', sans-serif;
+      font-weight: 800; font-size: 1.62rem; letter-spacing: 0.2px; line-height: 1.05;
+      background: linear-gradient(95deg, #ffffff 0%, #ffd2be 48%, #e9d5ff 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .channels-list { flex: 1; padding: 12px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .cat-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 4px; }
+    .cat-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); font-weight: 700; }
+    .cat-add { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 0 4px; }
+    .cat-add:hover { color: #fff; }
+
+    .channel-item {
+      padding: 8px 10px; border-radius: 10px; color: var(--muted); cursor: pointer;
+      font-size: 0.9rem; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      border: 1px solid transparent; transition: all 0.14s ease;
+    }
+    .channel-item:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+    .channel-item.active {
+      background: linear-gradient(90deg, color-mix(in srgb, var(--accent-1) 36%, transparent), color-mix(in srgb, var(--accent-2) 14%, transparent));
+      color: #fff; border-color: color-mix(in srgb, var(--accent-1) 55%, transparent);
+    }
+    .ch-timer { font-size: 0.72rem; color: var(--green); font-variant-numeric: tabular-nums; margin-right: 4px; }
+    .ch-del { opacity: 0; background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 0.8rem; padding: 2px 4px; border-radius: 4px; }
+    .channel-item:hover .ch-del { opacity: 1; }
+    .ch-del:hover { color: #fff; background: var(--danger); }
+
+    .voice-members { padding: 2px 0 6px 14px; display: flex; flex-direction: column; gap: 4px; }
+    .voice-member { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); padding: 4px 6px; border-radius: 8px; background: transparent; }
+    .vm-row { display: flex; align-items: center; gap: 8px; }
+    .voice-member.speaking .vm-row { color: #fff; }
+    .vm-avatar {
+      width: 24px; height: 24px; border-radius: 50%; overflow: visible;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      background-size: cover; background-position: center;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.58rem; font-weight: 700; color: #fff;
+      border: 0 solid transparent; flex-shrink: 0; box-shadow: none;
+      transition: box-shadow 0.06s linear;
+    }
+    .voice-member.speaking .vm-avatar { box-shadow: 0 0 0 3px var(--green), 0 0 12px rgba(35, 165, 90, 0.9); }
+    .vm-vol { width: 100%; accent-color: var(--accent-2); height: 4px; cursor: pointer; opacity: 0.8; }
+
+    .voice-panel { display: none; padding: 10px 12px; background: rgba(10, 9, 15, 0.92); border-top: 1px solid var(--border); flex-direction: column; gap: 6px; }
+    .voice-panel.open { display: flex; }
+    .voice-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .voice-status-text { font-size: 0.82rem; font-weight: 700; color: var(--green); }
+    .voice-room-sub { font-size: 0.72rem; color: var(--muted); }
+
+    .hangup-circle {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(145deg, #ef4444, #b91c1c);
+      color: #fff; border: 1px solid rgba(255, 255, 255, 0.16);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .hangup-circle:hover { transform: scale(1.06); filter: brightness(1.08); }
+
+    .hangup-pill {
+      background: linear-gradient(145deg, #ef4444, #b91c1c);
+      color: #fff; border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px; padding: 8px 14px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.42);
+    }
+
+    .user-panel {
+      height: 60px; padding: 0 8px 0 10px;
+      background: linear-gradient(180deg, rgba(14, 12, 22, 0.96), rgba(8, 7, 12, 0.99));
+      border-top: 1px solid var(--border);
+      border-bottom: 3px solid color-mix(in srgb, var(--accent-2) 65%, var(--accent-1));
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .user-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .user-avatar {
+      width: 36px; height: 36px; border-radius: 50%; overflow: visible;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      background-size: cover; background-position: center;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.6rem; text-transform: uppercase; flex-shrink: 0;
+      padding: 0 2px; text-align: center; line-height: 1;
+      transition: box-shadow 0.06s linear;
+    }
+    .user-avatar.speaking { box-shadow: 0 0 0 3px var(--green), 0 0 14px rgba(35, 165, 90, 0.9); }
+    .user-meta { min-width: 0; }
+    .user-name { font-size: 0.84rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-sub { font-size: 0.7rem; color: var(--muted); }
+    .user-btns { display: flex; align-items: center; gap: 2px; }
+    .icon-btn {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid transparent;
+      color: var(--muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 0.92rem;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .icon-btn.arrow-btn { width: 18px; border-radius: 999px; background: transparent; padding: 0; }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.11); color: #fff; }
+    .icon-btn.muted { color: #ef4444; background: rgba(220, 38, 38, 0.18); }
+
+    .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg-stage); position: relative; }
     .topbar {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      height: 52px; padding: 0 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(90deg, #0b0d12 0%, color-mix(in srgb, var(--accent-2) 16%, #0b0d12) 55%, #0b0d12 100%);
+      flex-shrink: 0;
     }
-    input, button, select {
-      background: var(--panel-2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .room-title { font-weight: 700; font-size: 0.96rem; white-space: nowrap; }
+
+    .topbar-pulse {
+      display: flex; align-items: center; gap: 8px;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+      font-size: 0.73rem; color: var(--muted);
     }
-    button { cursor: pointer; }
-    button.primary { background: #e4e4e7; color: #09090b; font-weight: 600; border-color: #e4e4e7; }
+    .pulse-sep { width: 1px; height: 14px; background: var(--border); }
+    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .topbar-pulse.live .pulse-dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .pulse-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+    .pulse-bars i { display: block; width: 2.5px; height: 4px; border-radius: 2px; background: var(--accent-2); transition: height 0.08s linear; }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    #status { font-size: 0.78rem; color: var(--muted); padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); }
+    #status.connected { color: #86efac; border-color: rgba(35, 165, 90, 0.65); background: rgba(35, 165, 90, 0.2); }
+
     .stage {
-      flex: 1; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; display: grid; place-items: center; padding: 20px; position: relative;
+      flex: 1; padding: 16px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px;
+      overflow: hidden; min-height: 0; background: var(--bg-stage); position: relative;
     }
-    .card { text-align: center; max-width: 360px; }
-    .card img { width: 64px; height: 64px; object-fit: contain; margin-bottom: 10px; }
-    video { width: 100%; max-height: 70vh; border-radius: 10px; background: #000; display: none; }
-    .status { font-size: 12px; color: var(--muted); margin-top: auto; }
+    .empty-state {
+      text-align: center; background: #101016; border: 1px solid var(--border);
+      border-radius: 16px; padding: 38px 34px; max-width: 400px;
+    }
+    .empty-state img { width: 72px; height: 72px; object-fit: contain; margin-bottom: 14px; }
+    .empty-state h2 { margin-bottom: 18px; font-size: 1.35rem; font-family: 'Outfit', sans-serif; }
+
+    .hover-dock {
+      display: none;
+      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%) translateY(16px);
+      align-items: center; gap: 10px; padding: 8px 14px;
+      background: rgba(16, 15, 24, 0.95); border: 1px solid var(--border); border-radius: 999px;
+      opacity: 0; pointer-events: none; transition: opacity 0.16s ease, transform 0.16s ease; z-index: 30;
+    }
+    body.in-call .hover-dock { display: flex; }
+    body.in-call .stage:hover .hover-dock, body.in-call .hover-dock:hover { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+
+    .dock-round {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: #1f1d2e; border: 1px solid var(--border); color: var(--text);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .dock-round.active { background: var(--accent-2); color: #051311; border-color: var(--accent-2); }
+
+    .text-channel-view { flex: 1; display: none; flex-direction: column; min-height: 0; background: var(--bg-stage); }
+    .text-channel-view.active { display: flex; }
+    .text-channel-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .text-channel-form { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: center; background: #0a0a0e; position: relative; }
+    .text-channel-form input[type="text"] { flex: 1; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: #12111b; color: var(--text); font-size: 0.88rem; outline: none; }
+
+    .attach-chip {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 6px;
+      padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border); font-size: 0.8rem; color: var(--accent-2); text-decoration: none;
+    }
+    .attach-img { max-width: 300px; max-height: 200px; border-radius: 10px; margin-top: 6px; display: block; border: 1px solid var(--border); }
+
+    #video-layout { display: none; width: 100%; height: 100%; flex-direction: column; gap: 10px; min-height: 0; }
+    #video-grid { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; min-height: 0; overflow-y: auto; }
+    #video-layout.focus-mode #video-grid { flex-wrap: nowrap; overflow: hidden; }
+
+    .tile {
+      width: min(100%, 660px); aspect-ratio: 16 / 9;
+      background: #14131c; border: 2px solid var(--border); border-radius: 14px;
+      overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: border-color 0.08s linear, box-shadow 0.08s linear;
+    }
+    .tile.speaking { border: 3px solid var(--green); box-shadow: 0 0 28px rgba(35, 165, 90, 0.78); }
+    .tile video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .tile.focused { width: 100%; height: 100%; max-height: 100%; aspect-ratio: auto; }
+    .avatar {
+      width: 96px; height: 96px; border-radius: 50%; overflow: hidden;
+      background: linear-gradient(135deg, var(--accent-1), #4c1d95);
+      background-size: cover; background-position: center;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.96rem; font-weight: 700; color: #fff; text-transform: uppercase;
+      border: 2px solid rgba(255,255,255,0.12); padding: 0 6px; text-align: center;
+    }
+    .name-tag { position: absolute; bottom: 10px; left: 10px; background: rgba(0, 0, 0, 0.78); padding: 4px 10px; border-radius: 8px; font-size: 0.78rem; pointer-events: none; }
+    .tile-actions { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; opacity: 0; transition: opacity 0.14s ease; }
+    .tile:hover .tile-actions { opacity: 1; }
+    .tile-btn { background: rgba(0, 0, 0, 0.85); border: 1px solid var(--border); color: #fff; border-radius: 8px; padding: 5px 9px; font-size: 0.76rem; cursor: pointer; }
+    .tile-btn:hover { background: var(--accent-1); }
+
+    #strip-wrapper { display: none; flex-direction: column; gap: 6px; flex-shrink: 0; }
+    #video-layout.focus-mode #strip-wrapper { display: flex; }
+    .strip-header { display: flex; justify-content: flex-end; }
+    #participants-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 2px; }
+    #participants-strip.hidden { display: none; }
+    #participants-strip .tile { width: 168px; min-width: 168px; aspect-ratio: 16 / 9; }
+    #participants-strip .avatar { width: 44px; height: 44px; font-size: 0.68rem; }
+
+    button { padding: 9px 16px; border-radius: 10px; border: none; font-weight: 600; font-size: 0.88rem; cursor: pointer; color: #fff; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-3), #ff7a45);
+      color: #111318;
+      box-shadow: 0 0 16px color-mix(in srgb, var(--accent-3) 38%, transparent);
+    }
+    .btn-leave { background: var(--danger); }
+    .btn-small { padding: 4px 9px; font-size: 0.75rem; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 5px; }
+
+    .chat-bar {
+      width: 296px;
+      background:
+        radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent-1) 18%, transparent), transparent 45%),
+        radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 45%),
+        var(--bg-channels);
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; flex-shrink: 0; position: relative;
+    }
+    .chat-bar.closed { display: none; }
+    .chat-header { height: 52px; padding: 0 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 0.92rem; }
+    #chat-messages { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .msg { display: flex; gap: 8px; align-items: flex-start; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; font-size: 0.84rem; line-height: 1.38; word-break: break-word; }
+    .msg-avatar { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; font-size: 0.58rem; font-weight: 700; color: #fff; flex-shrink: 0; padding: 0 2px; text-align: center; }
+    .msg-body { min-width: 0; flex: 1; }
+    .msg-author { font-weight: 700; color: var(--accent-2); font-size: 0.78rem; margin-bottom: 2px; }
+    .msg-time { color: var(--muted); font-size: 0.68rem; margin-left: 6px; font-weight: 400; }
+    .chat-form { padding: 10px; border-top: 1px solid var(--border); display: flex; gap: 6px; align-items: center; }
+    .chat-form input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: #0c0b12; color: var(--text); font-size: 0.84rem; outline: none; }
+
+    .emoji-popover {
+      position: fixed; width: 256px; padding: 8px; border-radius: 12px;
+      background: #14131c; border: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.65); z-index: 250;
+      display: none; grid-template-columns: repeat(6, 1fr); gap: 4px;
+    }
+    .emoji-popover.open { display: grid; }
+    .emoji-btn {
+      background: transparent; border: none; border-radius: 8px; padding: 6px 0;
+      font-size: 1.05rem; cursor: pointer;
+    }
+    .emoji-btn:hover { background: rgba(255,255,255,0.1); }
+
+    .ctx-menu {
+      position: fixed; background: #14131c; border: 1px solid var(--border);
+      border-radius: 12px; padding: 6px; min-width: 195px; z-index: 220;
+      display: none; flex-direction: column; gap: 2px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+    }
+    .ctx-menu.open { display: flex; }
+    .ctx-item {
+      padding: 7px 10px; border-radius: 8px; font-size: 0.83rem; color: var(--text);
+      cursor: pointer; background: transparent; border: none; text-align: left;
+    }
+    .ctx-item:hover { background: var(--accent-1); }
+    .ctx-item.danger:hover { background: var(--danger); }
+
+    #toast {
+      position: fixed; bottom: 18px; right: 18px; z-index: 300;
+      background: #14131c; border: 1px solid var(--accent-2); color: #fff;
+      padding: 9px 14px; border-radius: 10px; font-size: 0.84rem;
+      opacity: 0; pointer-events: none; transform: translateY(10px);
+      transition: all 0.18s ease;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 120; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(92vw, 500px); background: var(--panel-solid); border: 1px solid var(--border); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; max-height: 90vh; overflow-y: auto; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .field input, .field select { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: #0c0b12; color: var(--text); font-size: 0.84rem; }
+    .field-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .divider { height: 1px; background: var(--border); margin: 2px 0; }
+    .color-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .color-row input[type=color] { height: 34px; padding: 2px; border-radius: 8px; cursor: pointer; }
   </style>
+
+
+
+<!-- GF_PWA -->
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0c0d13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Get Fried">
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+</script>
+<!-- /GF_PWA -->
+<!-- GF_FAVICON -->
+<link rel="icon" type="image/png" href="/logo.png?v=1798500007">
+<link rel="shortcut icon" type="image/png" href="/logo.png?v=1798500007">
+<link rel="apple-touch-icon" href="/logo.png?v=1798500007">
+<!-- /GF_FAVICON -->
 </head>
 <body>
-  <aside>
-    <div class="brand">
-      <img src="logo.png" alt="Get Fried" />
-      <span>Get Fried Offline</span>
-    </div>
-    <div>
-      <button class="room-btn active" data-room="lounge">Lounge</button>
-      <button class="room-btn" data-room="gaming">Gaming</button>
-      <button class="room-btn" data-room="stream">Stream</button>
-      <button class="room-btn" data-room="studio">Studio</button>
-    </div>
-    <div class="status" id="status">Mode P2P (2 appareils max) — prêt</div>
-  </aside>
-  <main>
-    <div class="topbar">
-      <input id="peerIdInput" placeholder="ID de ton ami (ex: gf-lounge-ami)" style="flex:1;min-width:190px" />
-      <button class="primary" id="btnConnect">Rejoindre le salon</button>
-      <button id="btnCam">Caméra</button>
-      <button id="btnShare">Partage d'écran</button>
-      <button id="btnCopyId">Copier mon ID</button>
-    </div>
-    <div class="stage">
-      
-<div class="card" id="lobbyCard">
-        <img src="logo.png" alt="Get Fried" />
-        <h2 id="roomTitle">Lounge</h2>
-        <p style="color:var(--muted);font-size:13px">Connexion directe pair-à-pair — 0 Go sur LiveKit.</p>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="ico-menu" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></g>
+      <g id="ico-chevron" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></g>
+      <g id="ico-mic" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></g>
+      <g id="ico-headset" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="12" width="4" height="7" rx="1.5"/><rect x="17" y="12" width="4" height="7" rx="1.5"/></g>
+      <g id="ico-gear" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></g>
+      <g id="ico-chat" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></g>
+      <g id="ico-cam" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 10 5-3v10l-5-3z"/><rect x="3" y="6" width="13" height="12" rx="2"/></g>
+      <g id="ico-screen" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></g>
+      <g id="ico-phone-hangup" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 15.5c4.5-3.5 12.5-3.5 17 0l-2.2 3.3a1.4 1.4 0 0 1-1.9.4l-2.4-1.5a1.4 1.4 0 0 1-.6-1.2l.1-1.8a13.5 13.5 0 0 0-3 0l.1 1.8a1.4 1.4 0 0 1-.6 1.2l-2.4 1.5a1.4 1.4 0 0 1-1.9-.4z"/></g>
+      <g id="ico-clip" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></g>
+      <g id="ico-emoji" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></g>
+      <g id="ico-close" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></g>
+    </defs>
+  </svg>
+
+  <aside class="servers-bar" id="servers-bar"></aside>
+
+  <aside class="channels-bar" id="channels-bar">
+    <div class="server-banner" id="server-banner">
+      <div class="brand-row">
+        <img src="logo.png" alt="GF" class="brand-logo" />
+        <span class="brand-title" id="server-title">Get Fried</span>
       </div>
-      <video id="remoteVideo" autoplay playsinline controls></video>
     </div>
-  </main>
+
+    <div class="channels-list">
+      <div class="cat-header">
+        <span class="cat-title">Texte</span>
+      </div>
+      <div class="channel-item" id="general-channel-item"># général</div>
+
+      <div class="cat-header" style="margin-top:8px;">
+        <span class="cat-title">Salons vocaux</span>
+        <button class="cat-add admin-only" id="add-channel-btn" title="Créer un salon">+</button>
+      </div>
+      <div id="channels-container" style="display:flex;flex-direction:column;gap:4px;"></div>
+    </div>
+
+    <div class="voice-panel" id="voice-panel">
+      <div class="voice-top">
+        <div>
+          <div class="voice-status-text">Voix connectée</div>
+          <div class="voice-room-sub" id="voice-room-sub">Gaming</div>
+        </div>
+        <button class="hangup-circle" id="leave-btn" title="Déconnecter">
+          <svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-phone-hangup"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="user-panel">
+      <div class="user-info">
+        <div class="user-avatar" id="user-avatar">FR</div>
+        <div class="user-meta">
+          <div class="user-name" id="display-name"></div>
+          <div class="user-sub" id="user-sub">Hors ligne</div>
+        </div>
+      </div>
+      <div class="user-btns">
+        <button class="icon-btn" id="mic-btn" title="Micro (Raccourci : M)"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-mic"/></svg></button>
+        <button class="icon-btn arrow-btn" id="mic-arrow" title="Entrée audio"><svg class="svg-ico-sm" viewBox="0 0 16 16"><use href="#ico-chevron"/></svg></button>
+        <button class="icon-btn" id="deafen-btn" title="Sourdine"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-headset"/></svg></button>
+        <button class="icon-btn arrow-btn" id="speaker-arrow" title="Sortie audio"><svg class="svg-ico-sm" viewBox="0 0 16 16"><use href="#ico-chevron"/></svg></button>
+        <button class="icon-btn" id="open-settings" title="Paramètres (clic droit : audio rapide)"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-gear"/></svg></button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="toggle-drawer" title="Rabattre/ouvrir les salons"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-menu"/></svg></button>
+        <div class="room-title" id="topbar-room">Gaming</div>
+      </div>
+
+      <div class="topbar-pulse" id="topbar-pulse">
+        <button class="btn-small" id="pulse-test-btn" type="button" title="Tester le son local">Test</button>
+        <button class="btn-small" id="pulse-mute-btn" type="button" title="Micro rapide">Micro</button>
+        <span class="pulse-sep"></span>
+        <span class="pulse-dot"></span>
+        <span id="pulse-label">PRÊT</span>
+        <span class="pulse-bars" id="pulse-bars"><i></i><i></i><i></i><i></i></span>
+        <span class="pulse-sep"></span>
+        <button class="btn-small" id="pulse-focus-btn" type="button" title="Basculer le focus">Focus</button>
+        <button class="btn-small" id="pulse-fs-btn" type="button" title="Plein écran scène">FS</button>
+      </div>
+
+      <div class="topbar-right">
+        <button class="btn-small" id="copy-invite" title="Copier le lien">Lien</button>
+        <div id="status">Hors ligne</div>
+        <button class="icon-btn" id="toggle-chat" title="Afficher/masquer le chat"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-chat"/></svg></button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage-voice">
+      <div class="empty-state" id="empty-state">
+        <img src="logo.png" alt="Get Fried" />
+        <h2 id="target-room">Gaming</h2>
+        <button class="btn-primary" id="join-btn">Rejoindre le salon</button>
+      </div>
+
+      <div id="video-layout">
+        <div id="video-grid"></div>
+        <div id="strip-wrapper">
+          <div class="strip-header">
+            <button class="btn-small" id="toggle-strip">Masquer les participants</button>
+          </div>
+          <div id="participants-strip"></div>
+        </div>
+      </div>
+
+      <div class="hover-dock" id="hover-dock">
+        <button class="dock-round" id="dock-cam-btn" type="button" title="Caméra"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-cam"/></svg></button>
+        <button class="dock-round" id="dock-screen-btn" type="button" title="Écran"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-screen"/></svg></button>
+        <button class="hangup-pill" id="dock-stop-btn" type="button"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-phone-hangup"/></svg><span>Raccrocher</span></button>
+      </div>
+    </main>
+
+    <section class="text-channel-view" id="text-channel-view">
+      <div class="text-channel-messages" id="text-channel-messages"></div>
+      <form class="text-channel-form" id="text-channel-form">
+        <button class="icon-btn" id="general-file-btn" type="button" title="Joindre un fichier"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-clip"/></svg></button>
+        <input id="general-file-input" type="file" hidden />
+        <input id="text-channel-input" type="text" placeholder="Écrire dans # général..." autocomplete="off" />
+        <button class="icon-btn" id="general-emoji-btn" type="button" title="Émoticônes"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-emoji"/></svg></button>
+        <button class="btn-primary" type="submit">Envoyer</button>
+      </form>
+    </section>
+  </div>
+
+  <aside class="chat-bar" id="chat-bar">
+    <div class="chat-header">
+      <span>Chat du salon</span>
+      <button class="icon-btn" id="close-chat"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-close"/></svg></button>
+    </div>
+    <div id="chat-messages"></div>
+    <form class="chat-form" id="chat-form">
+      <button class="icon-btn" id="chat-emoji-btn" type="button" title="Émoticônes"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-emoji"/></svg></button>
+      <input id="chat-input" type="text" placeholder="Écrire un message..." autocomplete="off" disabled />
+      <button class="btn-primary" type="submit" id="chat-send" disabled>Envoyer</button>
+    </form>
+  </aside>
+
+  <div class="emoji-popover" id="emoji-popover"></div>
+  <div class="ctx-menu" id="ctx-menu"></div>
+
+  <div class="ctx-menu" id="quick-audio-popover" style="min-width:265px;padding:10px;gap:8px;">
+    <div class="field">
+      <label for="quick-mic-select">Périphérique d'entrée</label>
+      <select id="quick-mic-select"></select>
+    </div>
+    <div class="field">
+      <label for="quick-speaker-select">Périphérique de sortie</label>
+      <select id="quick-speaker-select"></select>
+    </div>
+    <div class="field">
+      <label for="quick-input-vol">Volume d'entrée (<span id="quick-input-vol-val">100%</span>)</label>
+      <input id="quick-input-vol" type="range" min="0" max="200" value="100" />
+    </div>
+    <button class="ctx-item" id="quick-open-full-settings" type="button">Paramètres complets</button>
+  </div>
+
+  <div id="toast"></div>
+
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Paramètres</h3>
+        <button class="icon-btn" id="close-settings" type="button"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-close"/></svg></button>
+      </div>
+      <div class="field">
+        <label for="username">Ton pseudo</label>
+        <input id="username" type="text" value="" />
+      </div>
+      <div class="field">
+        <label for="avatar-input">Ta photo de profil</label>
+        <input id="avatar-input" type="file" accept="image/*" />
+      </div>
+      <div class="divider"></div>
+      <div class="field">
+        <label for="bitrate-select">Qualité du partage d'écran (Bitrate)</label>
+        <select id="bitrate-select">
+          <option value="5000000">5 000 kbps (Équilibré)</option>
+          <option value="8000000" selected>8 000 kbps (Haute qualité)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="codec-select">Codec vidéo préféré</label>
+        <select id="codec-select">
+          <option value="vp9" selected>VP9 (Recommandé — très net)</option>
+          <option value="h264">H.264 (Zéro latence en jeu)</option>
+          <option value="av1">AV1 (Compression max)</option>
+        </select>
+      </div>
+      <div class="divider"></div>
+      <div class="field">
+        <label for="mic-select">Entrée audio (Micro)</label>
+        <select id="mic-select"><option value="">Défaut système</option></select>
+      </div>
+      <div class="field">
+        <label for="speaker-select">Sortie audio (Casque / Haut-parleurs)</label>
+        <select id="speaker-select"><option value="">Défaut système</option></select>
+      </div>
+      <div class="field">
+        <label for="cam-select">Caméra</label>
+        <select id="cam-select"><option value="">Défaut système</option></select>
+      </div>
+      <div class="field-row">
+        <label for="sounds-toggle">Sons d'interface (style Discord)</label>
+        <input id="sounds-toggle" type="checkbox" checked style="width:18px;height:18px;" />
+      </div>
+      <div class="divider"></div>
+      <div class="field" id="admin-lock-box">
+        <label for="admin-pass">Mode Admin (mot de passe)</label>
+        <div style="display:flex;gap:8px;">
+          <input id="admin-pass" type="password" placeholder="Mot de passe admin" />
+          <button class="btn-primary" id="unlock-admin" type="button">Déverrouiller</button>
+        </div>
+      </div>
+      <div class="admin-only-block">
+        <div class="field-row" style="margin-bottom:8px;">
+          <span style="font-size:0.82rem;color:var(--green);font-weight:700;">Mode Admin actif</span>
+          <button class="btn-small" id="lock-admin" type="button">Verrouiller</button>
+        </div>
+        <div class="field">
+          <label>Couleurs du thème</label>
+          <div class="color-row">
+            <input type="color" id="col-1" value="#7c3aed" title="Accent 1" />
+            <input type="color" id="col-2" value="#14b8a6" title="Accent 2" />
+            <input type="color" id="col-3" value="#ff5a1f" title="Accent 3" />
+          </div>
+        </div>
+      </div>
+      <button class="btn-primary" id="save-settings" type="button">Enregistrer et fermer</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="server-modal">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head">
+        <h3>Paramètres du serveur</h3>
+        <button class="icon-btn" id="close-server-modal" type="button"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-close"/></svg></button>
+      </div>
+      <div class="field">
+        <label for="srv-modal-name">Nom du serveur</label>
+        <input id="srv-modal-name" type="text" />
+      </div>
+      <div class="field">
+        <label for="srv-modal-icon">Icône du serveur</label>
+        <input id="srv-modal-icon" type="file" accept="image/*" />
+      </div>
+      <div class="field">
+        <label for="srv-modal-banner">Bannière du serveur</label>
+        <input id="srv-modal-banner" type="file" accept="image/*" />
+      </div>
+      <div class="field-row">
+        <button class="btn-leave" id="srv-modal-delete" type="button">Supprimer</button>
+        <button class="btn-primary" id="srv-modal-save" type="button">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cam-picker-modal">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-head">
+        <h3>Sélecteur de caméra</h3>
+        <button class="icon-btn" id="close-cam-picker" type="button"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-close"/></svg></button>
+      </div>
+      <div class="tile" id="cam-preview-tile" style="width:100%;cursor:default;">
+        <video id="cam-preview-video" autoplay playsinline muted></video>
+        <div class="name-tag">Aperçu local</div>
+      </div>
+      <div class="field">
+        <label for="picker-cam-select">Caméra</label>
+        <select id="picker-cam-select"></select>
+      </div>
+      <div class="color-row">
+        <div class="field">
+          <label for="picker-cam-res">Résolution</label>
+          <select id="picker-cam-res">
+            <option value="720">720p</option>
+            <option value="1080" selected>1080p</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="picker-cam-fps">Images/s</label>
+          <select id="picker-cam-fps">
+            <option value="30">30 FPS</option>
+            <option value="60" selected>60 FPS</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="picker-cam-mirror">Miroir</label>
+          <select id="picker-cam-mirror">
+            <option value="1" selected>Activé</option>
+            <option value="0">Désactivé</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-primary" id="confirm-cam-picker" type="button">Activer la caméra</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="stream-modal">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-head">
+        <h3>Qualité du stream</h3>
+        <button class="icon-btn" id="close-stream-modal" type="button"><svg class="svg-ico" viewBox="0 0 24 24"><use href="#ico-close"/></svg></button>
+      </div>
+      <div class="field">
+        <label for="stream-bitrate-quick">Bitrate</label>
+        <select id="stream-bitrate-quick">
+          <option value="5000000">5 000 kbps (Équilibré)</option>
+          <option value="8000000">8 000 kbps (Haute qualité)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="stream-codec-quick">Codec</label>
+        <select id="stream-codec-quick">
+          <option value="vp9">VP9</option>
+          <option value="h264">H.264</option>
+          <option value="av1">AV1</option>
+        </select>
+      </div>
+      <button class="btn-primary" id="apply-stream-quick" type="button">Appliquer (relance l'écran si actif)</button>
+    </div>
+  </div>
+
   <script>
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-    const params = new URLSearchParams(location.search);
-    let room = params.get("room") || "lounge";
-    const statusEl = document.getElementById("status");
-    const roomTitle = document.getElementById("roomTitle");
-    const remoteVideo = document.getElementById("remoteVideo");
-    const lobbyCard = document.getElementById("lobbyCard");
-    const savedHostId = "lessebas";
-localStorage.setItem("gf_fixed_id", "lessebas");
-const myId = savedHostId;
-const autoTarget = params.get("call") || params.get("peer");
-if (autoTarget) document.getElementById("peerIdInput").value = autoTarget;
-    const peer = new Peer(myId);
-    let localStream = null, activeCall = null;
+    const ADMIN_PASSWORD = 'QWERTY';
+    const isConstrainedBrowser = /PlayStation|Xbox|SmartTV|Nintendo|CrOS/i.test(navigator.userAgent);
+    const EMOJIS = ['😂','🔥','💀','🫡','👀','GG','❤️','💯','🎉','🤝','🤡','⚡','🎧','🎮','🍻','🚀','😮','👍'].map(e => e === 'GG' ? '🏆' : e);
 
-    function setRoom(r) {
-      room = r;
-      roomTitle.textContent = r[0].toUpperCase() + r.slice(1);
-      document.querySelectorAll(".room-btn").forEach(b => b.classList.toggle("active", b.dataset.room === r));
+    const DEFAULT_SERVERS = [{ id: 'srv_gf', name: 'Get Fried', abbr: 'GF', icon: '', banner: '', channels: ['Gaming', 'Stream', 'Studio'] }];
+    let servers = JSON.parse(localStorage.getItem('gf_servers') || 'null') || DEFAULT_SERVERS;
+    let activeServerId = localStorage.getItem('gf_active_server') || servers[0].id;
+    if (!servers.find(s => s.id === activeServerId)) activeServerId = servers[0].id;
+
+    let currentRoomName = servers.find(s => s.id === activeServerId).channels[0] || 'Gaming';
+    let activeView = 'voice';
+    let editingServerId = null;
+    let emojiTargetInput = null;
+
+    let room = null, focusedTileId = null, audioCtx = null;
+    let micEnabled = true, deafened = false, camEnabled = false, screenEnabled = false;
+    let callTimer = null, callSeconds = 0, activeSpeakersSet = new Set();
+    let memberVolumes = JSON.parse(localStorage.getItem('gf_volumes') || '{}');
+    let localMutedPeers = new Set(JSON.parse(localStorage.getItem('gf_local_muted_peers') || '[]'));
+    let serverChatHistory = JSON.parse(localStorage.getItem('gf_srv_chat') || '{}');
+    let remoteAudios = new Map();
+
+    let localMeterCtx = null, localMeterRaf = null, localSpeaking = false;
+    let micGainCtx = null, micGainNode = null, micGainSource = null, micGainDest = null;
+    let camPreviewStream = null;
+
+    const $ = id => document.getElementById(id);
+    const channelsBar = $('channels-bar'), serversBar = $('servers-bar'), channelsContainer = $('channels-container');
+    const serverBanner = $('server-banner'), serverTitle = $('server-title');
+    const voicePanel = $('voice-panel'), voiceRoomSub = $('voice-room-sub'), statusEl = $('status');
+    const topbarRoom = $('topbar-room'), targetRoom = $('target-room'), emptyState = $('empty-state');
+    const videoLayout = $('video-layout'), grid = $('video-grid'), strip = $('participants-strip');
+    const micBtn = $('mic-btn'), deafenBtn = $('deafen-btn');
+    const usernameInput = $('username'), displayNameEl = $('display-name'), userAvatarEl = $('user-avatar'), userSubEl = $('user-sub');
+    const micSelect = $('mic-select'), speakerSelect = $('speaker-select'), camSelect = $('cam-select');
+    const bitrateSelect = $('bitrate-select'), codecSelect = $('codec-select'), soundsToggle = $('sounds-toggle');
+    const chatBar = $('chat-bar'), chatMessages = $('chat-messages'), chatInput = $('chat-input'), chatSend = $('chat-send');
+    const settingsModal = $('settings-modal'), serverModal = $('server-modal'), camPickerModal = $('cam-picker-modal'), streamModal = $('stream-modal');
+    const ctxMenu = $('ctx-menu'), quickAudioPop = $('quick-audio-popover'), emojiPop = $('emoji-popover');
+
+    const getActiveServer = () => servers.find(s => s.id === activeServerId) || servers[0];
+    const saveServers = () => { localStorage.setItem('gf_servers', JSON.stringify(servers)); localStorage.setItem('gf_active_server', activeServerId); };
+    const getMyAvatar = () => localStorage.getItem('gf_avatar') || '';
+
+    function toast(msg) {
+      const t = $('toast'); t.textContent = msg; t.classList.add('show');
+      clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), 2200);
     }
-    document.querySelectorAll(".room-btn").forEach(b => b.onclick = () => setRoom(b.dataset.room));
-    setRoom(room);
 
-    peer.on("open", id => statusEl.textContent = "Mon ID : " + id);
-    peer.on("call", async call => {
-      if (!localStream) {
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function applyThemeColors() {
+      const c1 = localStorage.getItem('gf_col1') || '#7c3aed';
+      const c2 = localStorage.getItem('gf_col2') || '#14b8a6';
+      const c3 = localStorage.getItem('gf_col3') || '#ff5a1f';
+      document.documentElement.style.setProperty('--accent-1', c1);
+      document.documentElement.style.setProperty('--accent-2', c2);
+      document.documentElement.style.setProperty('--accent-3', c3);
+      $('col-1').value = c1; $('col-2').value = c2; $('col-3').value = c3;
+    }
+
+    function setAdminState(active) {
+      document.body.classList.toggle('is-admin', active);
+      $('admin-lock-box').style.display = active ? 'none' : 'flex';
+      sessionStorage.setItem('gf_admin', active ? '1' : '0');
+      renderServers(); renderChannels();
+    }
+
+    function applyAvatarStyle(el, label, isMe) {
+      const av = isMe ? getMyAvatar() : '';
+      if (av) { el.style.backgroundImage = `url(${av})`; el.textContent = ''; }
+      else { el.style.backgroundImage = ''; el.textContent = (label || 'GF').trim().slice(0, 8); }
+    }
+
+    function buildEmojiPopover() {
+      emojiPop.innerHTML = '';
+      EMOJIS.forEach(em => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'emoji-btn'; b.textContent = em;
+        b.onclick = () => {
+          if (!emojiTargetInput || emojiTargetInput.disabled) return;
+          emojiTargetInput.value += em;
+          emojiTargetInput.focus();
+          emojiPop.classList.remove('open');
+        };
+        emojiPop.appendChild(b);
+      });
+    }
+    buildEmojiPopover();
+
+    function openEmojiFor(btn, inputEl) {
+      emojiTargetInput = inputEl;
+      const r = btn.getBoundingClientRect();
+      emojiPop.style.left = Math.max(12, Math.min(window.innerWidth - 270, r.left - 190)) + 'px';
+      emojiPop.style.bottom = (window.innerHeight - r.top + 8) + 'px';
+      emojiPop.style.top = 'auto';
+      emojiPop.classList.toggle('open');
+    }
+
+    $('general-emoji-btn').onclick = e => { e.stopPropagation(); openEmojiFor(e.currentTarget, $('text-channel-input')); };
+    $('chat-emoji-btn').onclick = e => { e.stopPropagation(); if (!chatInput.disabled) openEmojiFor(e.currentTarget, chatInput); };
+
+    function hideCtxMenu() { ctxMenu.classList.remove('open'); }
+    window.addEventListener('click', e => {
+      hideCtxMenu();
+      if (!emojiPop.contains(e.target) && !e.target.closest('#general-emoji-btn, #chat-emoji-btn')) emojiPop.classList.remove('open');
+      if (!quickAudioPop.contains(e.target) && !['open-settings', 'mic-arrow', 'speaker-arrow'].some(id => $(id)?.contains(e.target))) {
+        quickAudioPop.classList.remove('open');
       }
-      call.answer(localStream);
-      attachCall(call);
     });
 
-    function attachCall(call) {
-      activeCall = call;
-      call.on("stream", s => {
-        lobbyCard.style.display = "none";
-        remoteVideo.style.display = "block";
-        remoteVideo.srcObject = s;
-        statusEl.textContent = "Connecté en P2P avec " + call.peer;
+    function openCtxMenu(x, y, items) {
+      ctxMenu.innerHTML = '';
+      items.forEach(it => {
+        const b = document.createElement('button');
+        b.className = 'ctx-item' + (it.danger ? ' danger' : '');
+        b.textContent = it.label;
+        b.onclick = () => { hideCtxMenu(); it.action(); };
+        ctxMenu.appendChild(b);
+      });
+      ctxMenu.style.left = Math.min(x, window.innerWidth - 210) + 'px';
+      ctxMenu.style.top = Math.min(y, window.innerHeight - 160) + 'px';
+      ctxMenu.classList.add('open');
+    }
+
+    function openServerModal(srvId) {
+      const srv = servers.find(s => s.id === srvId);
+      if (!srv) return;
+      editingServerId = srv.id;
+      $('srv-modal-name').value = srv.name;
+      $('srv-modal-icon').value = '';
+      $('srv-modal-banner').value = '';
+      serverModal.classList.add('open');
+    }
+
+    function selectServer(srvId) {
+      activeServerId = srvId;
+      const srv = getActiveServer();
+      currentRoomName = srv.channels[0] || 'Gaming';
+      activeView = 'text';
+      saveServers(); renderServers(); renderChannels(); syncMainView();
+    }
+
+    function syncMainView() {
+      const isText = activeView === 'text';
+      $('text-channel-view').classList.toggle('active', isText);
+      $('stage-voice').style.display = isText ? 'none' : 'flex';
+      $('general-channel-item').classList.toggle('active', isText);
+      topbarRoom.textContent = isText ? '# général' : currentRoomName;
+      if (isText) renderServerTextView();
+    }
+
+    function renderServers() {
+      const isAdmin = document.body.classList.contains('is-admin');
+      serversBar.innerHTML = '';
+      servers.forEach(srv => {
+        const el = document.createElement('div');
+        el.className = 'server-icon' + (srv.id === activeServerId ? ' active' : '');
+        el.title = srv.name;
+        if (srv.icon) el.style.backgroundImage = `url(${srv.icon})`;
+        else el.textContent = srv.abbr || srv.name.slice(0, 2).toUpperCase();
+        el.onclick = () => selectServer(srv.id);
+        el.oncontextmenu = e => {
+          e.preventDefault();
+          const items = [{ label: 'Ouvrir # général', action: () => selectServer(srv.id) }];
+          if (isAdmin) {
+            items.push({ label: 'Paramètres du serveur', action: () => openServerModal(srv.id) });
+            items.push({
+              label: 'Supprimer le serveur', danger: true,
+              action: () => {
+                if (servers.length <= 1) return toast('Au moins 1 serveur requis');
+                servers = servers.filter(s => s.id !== srv.id);
+                activeServerId = servers[0].id; currentRoomName = servers[0].channels[0] || 'Gaming';
+                saveServers(); renderServers(); renderChannels(); syncMainView(); toast('Serveur supprimé');
+              }
+            });
+          }
+          openCtxMenu(e.clientX, e.clientY, items);
+        };
+        serversBar.appendChild(el);
+      });
+
+      if (isAdmin) {
+        const addBtn = document.createElement('div');
+        addBtn.className = 'server-icon server-add'; addBtn.textContent = '+'; addBtn.title = 'Créer un serveur';
+        addBtn.onclick = () => {
+          const name = prompt('Nom du nouveau serveur :');
+          if (!name || !name.trim()) return;
+          const id = 'srv_' + Date.now();
+          servers.push({ id, name: name.trim(), abbr: name.trim().slice(0, 2).toUpperCase(), icon: '', banner: '', channels: ['Gaming', 'Stream'] });
+          selectServer(id); toast('Serveur créé');
+        };
+        serversBar.appendChild(addBtn);
+      }
+    }
+
+    function renderChannels() {
+      const srv = getActiveServer();
+      const isAdmin = document.body.classList.contains('is-admin');
+      serverTitle.textContent = srv.name;
+      serverBanner.style.backgroundImage = srv.banner ? `url(${srv.banner})` : '';
+      targetRoom.textContent = currentRoomName;
+      voiceRoomSub.textContent = currentRoomName;
+
+      channelsContainer.innerHTML = '';
+      srv.channels.forEach(ch => {
+        const item = document.createElement('div');
+        item.className = 'channel-item' + (activeView === 'voice' && ch === currentRoomName ? ' active' : '');
+        const label = document.createElement('span'); label.textContent = ch; label.style.flex = '1';
+        item.appendChild(label);
+
+        if (room && ch === currentRoomName) {
+          const timer = document.createElement('span'); timer.className = 'ch-timer'; timer.id = 'ch-timer'; timer.textContent = formatTime(callSeconds);
+          item.appendChild(timer);
+        }
+
+        if (isAdmin) {
+          const del = document.createElement('button'); del.className = 'ch-del'; del.textContent = '✕';
+          del.onclick = e => {
+            e.stopPropagation();
+            if (srv.channels.length <= 1) return toast('Au moins 1 salon requis');
+            srv.channels = srv.channels.filter(c => c !== ch);
+            if (currentRoomName === ch) currentRoomName = srv.channels[0];
+            saveServers(); renderChannels();
+          };
+          item.appendChild(del);
+        }
+
+        item.oncontextmenu = e => {
+          e.preventDefault();
+          const items = [{ label: 'Copier le lien du salon', action: () => { navigator.clipboard.writeText(location.href); toast('Lien copié'); } }];
+          if (isAdmin) {
+            items.push({ label: 'Renommer le salon', action: () => { const n = prompt('Nouveau nom :', ch); if (n && n.trim() && !srv.channels.includes(n.trim())) { const idx = srv.channels.indexOf(ch); srv.channels[idx] = n.trim(); if (currentRoomName === ch) currentRoomName = n.trim(); saveServers(); renderChannels(); toast('Salon renommé'); } } });
+            items.push({ label: 'Supprimer le salon', danger: true, action: () => { if (srv.channels.length <= 1) return toast('Au moins 1 salon requis'); srv.channels = srv.channels.filter(c => c !== ch); if (currentRoomName === ch) currentRoomName = srv.channels[0]; saveServers(); renderChannels(); toast('Salon supprimé'); } });
+          }
+          openCtxMenu(e.clientX, e.clientY, items);
+        };
+
+        item.onclick = async () => {
+          currentRoomName = ch; activeView = 'voice';
+          renderChannels(); syncMainView();
+          if (room) { disconnectRoom(); await connectRoom(); }
+        };
+        channelsContainer.appendChild(item);
+
+        if (room && ch === currentRoomName) {
+          const list = document.createElement('div'); list.className = 'voice-members'; list.id = 'voice-members';
+          channelsContainer.appendChild(list); renderVoiceMembers();
+        }
       });
     }
 
-    document.getElementById("btnCopyId").onclick = () => {
-      navigator.clipboard?.writeText(myId);
-      statusEl.textContent = "ID copié : " + myId;
+    $('general-channel-item').oncontextmenu = e => {
+      e.preventDefault();
+      const srv = getActiveServer();
+      openCtxMenu(e.clientX, e.clientY, [
+        { label: 'Ouvrir # général', action: () => { activeView = 'text'; syncMainView(); renderChannels(); } },
+        { label: 'Vider l’historique local', danger: true, action: () => { delete serverChatHistory[srv.id]; localStorage.setItem('gf_srv_chat', JSON.stringify(serverChatHistory)); renderServerTextView(); toast('Historique vidé'); } }
+      ]);
     };
 
-    document.getElementById("btnConnect").onclick = async () => {
-      const target = document.getElementById("peerIdInput").value.trim();
-      if (!target) return;
-      if (!localStream) localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      attachCall(peer.call(target, localStream));
-    };
-
-    async function swapTrack(newStream) {
-      localStream = newStream;
-    const lv = document.getElementById("localVideo"); if (lv) { lv.srcObject = newStream; lv.style.display = "block"; lv.play().catch(()=>{}); } const lc = document.getElementById("lobbyCard"); if (lc) lc.style.display = "none";
-      const sender = activeCall?.peerConnection?.getSenders?.().find(s => s.track && newStream.getVideoTracks()[0]);
-      if (sender) await sender.replaceTrack(newStream.getVideoTracks()[0]);
+    function togglePeerLocalMute(identity) {
+      if (localMutedPeers.has(identity)) localMutedPeers.delete(identity);
+      else localMutedPeers.add(identity);
+      localStorage.setItem('gf_local_muted_peers', JSON.stringify([...localMutedPeers]));
+      const audioEl = remoteAudios.get(identity);
+      if (audioEl) audioEl.muted = deafened || localMutedPeers.has(identity);
+      renderVoiceMembers();
     }
 
-    document.getElementById("btnCam").onclick = async () => {
-      const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      await swapTrack(s);
+    function setPulseMeter(level) {
+      const bars = $('pulse-bars')?.children;
+      if (!bars) return;
+      const heights = [4, 7, 11, 6].map(base => Math.min(12, Math.max(3, Math.round(base * (0.4 + level * 1.4)))));
+      [...bars].forEach((b, i) => { b.style.height = heights[i] + 'px'; });
+    }
+
+    function syncSpeakingVisuals() {
+      const pulse = $('topbar-pulse');
+      const pulseLabel = $('pulse-label');
+      if (!room) {
+        userAvatarEl.classList.remove('speaking');
+        pulse.classList.remove('live');
+        pulseLabel.textContent = 'PRÊT';
+        setPulseMeter(0.15);
+        return;
+      }
+      const myId = room.localParticipant.identity;
+      const speakingNow = new Set(activeSpeakersSet);
+      if (localSpeaking && micEnabled) speakingNow.add(myId);
+
+      const isMeSpeaking = speakingNow.has(myId);
+      userAvatarEl.classList.toggle('speaking', isMeSpeaking);
+      pulse.classList.toggle('live', speakingNow.size > 0);
+      pulseLabel.textContent = speakingNow.size > 0 ? 'EN VOIX' : 'LIVE';
+      setPulseMeter(isMeSpeaking ? 1 : (speakingNow.size > 0 ? 0.65 : 0.2));
+
+      document.querySelectorAll('.tile').forEach(t => t.classList.remove('speaking'));
+      speakingNow.forEach(id => {
+        const tileId = id === myId ? 'local-' + id : 'tile-' + id;
+        const tile = $(tileId);
+        if (tile) tile.classList.add('speaking');
+      });
+
+      const list = $('voice-members');
+      if (!list) return;
+      list.querySelectorAll('.voice-member').forEach(row => {
+        row.classList.toggle('speaking', speakingNow.has(row.dataset.identity));
+      });
+    }
+
+    function renderVoiceMembers() {
+      const list = $('voice-members'); if (!list || !room) return;
+      list.innerHTML = '';
+      const people = [room.localParticipant, ...Array.from(room.remoteParticipants.values())];
+      people.forEach(p => {
+        const isMe = p.identity === room.localParticipant.identity;
+        const row = document.createElement('div'); row.className = 'voice-member'; row.dataset.identity = p.identity;
+        const top = document.createElement('div'); top.className = 'vm-row';
+        const av = document.createElement('div'); av.className = 'vm-avatar'; applyAvatarStyle(av, p.identity, isMe);
+        const nm = document.createElement('span'); nm.textContent = p.identity; nm.style.flex = '1';
+        top.appendChild(av); top.appendChild(nm);
+
+        if (!isMe) {
+          const isMuted = localMutedPeers.has(p.identity);
+          const muteBtn = document.createElement('button');
+          muteBtn.type = 'button'; muteBtn.className = 'btn-small';
+          muteBtn.textContent = isMuted ? 'Off' : 'On';
+          muteBtn.onclick = e => { e.stopPropagation(); togglePeerLocalMute(p.identity); };
+          top.appendChild(muteBtn);
+        }
+
+        row.appendChild(top);
+        if (!isMe) {
+          const slider = document.createElement('input'); slider.type = 'range'; slider.min = 0; slider.max = 150; slider.className = 'vm-vol';
+          slider.value = memberVolumes[p.identity] ?? 100;
+          slider.oninput = () => {
+            memberVolumes[p.identity] = Number(slider.value);
+            localStorage.setItem('gf_volumes', JSON.stringify(memberVolumes));
+            const a = remoteAudios.get(p.identity);
+            if (a) a.volume = Math.min(1, slider.value / 100);
+          };
+          row.appendChild(slider);
+        }
+        list.appendChild(row);
+      });
+      syncSpeakingVisuals();
+    }
+
+    function stopLocalMeter() {
+      cancelAnimationFrame(localMeterRaf); localMeterRaf = null;
+      localSpeaking = false;
+      if (localMeterCtx) { localMeterCtx.close().catch(() => {}); localMeterCtx = null; }
+      syncSpeakingVisuals();
+    }
+
+    async function startLocalMeter() {
+      stopLocalMeter();
+      try {
+        const pub = room?.localParticipant?.getTrackPublication(LivekitClient.Track.Source.Microphone);
+        const track = pub?.track?.mediaStreamTrack;
+        if (!track) return;
+        const stream = new MediaStream([track]);
+        localMeterCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = localMeterCtx.createMediaStreamSource(stream);
+        const analyser = localMeterCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        let holdUntil = 0;
+
+        const tick = () => {
+          if (!room || !micEnabled) { localSpeaking = false; syncSpeakingVisuals(); localMeterRaf = requestAnimationFrame(tick); return; }
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const avg = sum / data.length;
+          const now = performance.now();
+          if (avg > 14) holdUntil = now + 180;
+          const next = now < holdUntil;
+          if (next !== localSpeaking) { localSpeaking = next; syncSpeakingVisuals(); }
+          localMeterRaf = requestAnimationFrame(tick);
+        };
+        localMeterRaf = requestAnimationFrame(tick);
+      } catch {}
+    }
+
+    async function applyMicGainTrack(deviceId) {
+      const gainPct = Number(localStorage.getItem('gf_input_vol') || 100);
+      if (gainPct === 100 && !micGainCtx) {
+        await room.localParticipant.setMicrophoneEnabled(micEnabled, deviceId ? { deviceId } : undefined);
+        return;
+      }
+      try {
+        const rawStream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true, video: false });
+        if (!micGainCtx) micGainCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (micGainSource) micGainSource.disconnect();
+        micGainSource = micGainCtx.createMediaStreamSource(rawStream);
+        micGainNode = micGainCtx.createGain();
+        micGainNode.gain.value = Math.min(2, Math.max(0, gainPct / 100));
+        micGainDest = micGainCtx.createMediaStreamDestination();
+        micGainSource.connect(micGainNode);
+        micGainNode.connect(micGainDest);
+        const processedTrack = micGainDest.stream.getAudioTracks()[0];
+        await room.localParticipant.publishTrack(processedTrack, { name: 'microphone', source: LivekitClient.Track.Source.Microphone });
+      } catch {
+        await room.localParticipant.setMicrophoneEnabled(micEnabled, deviceId ? { deviceId } : undefined);
+      }
+    }
+
+    $('add-channel-btn').onclick = () => {
+      const name = prompt('Nom du nouveau salon vocal :');
+      if (!name || !name.trim()) return;
+      const srv = getActiveServer();
+      if (!srv.channels.includes(name.trim())) { srv.channels.push(name.trim()); currentRoomName = name.trim(); activeView = 'voice'; saveServers(); renderChannels(); syncMainView(); toast('Salon créé'); }
     };
-    document.getElementById("btnShare").onclick = async () => {
-      const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 }, audio: true });
-      await swapTrack(s);
+    $('general-channel-item').onclick = () => { activeView = 'text'; syncMainView(); renderChannels(); };
+
+    function appendMessageBody(body, m) {
+      const head = document.createElement('div'); head.className = 'msg-author'; head.textContent = m.author;
+      if (m.time) { const time = document.createElement('span'); time.className = 'msg-time'; time.textContent = m.time; head.appendChild(time); }
+      body.appendChild(head);
+      if (m.text) { const p = document.createElement('div'); p.textContent = m.text; body.appendChild(p); }
+      if (m.fileData && m.fileName) {
+        if ((m.fileType || '').startsWith('image/')) {
+          const img = document.createElement('img'); img.src = m.fileData; img.alt = m.fileName; img.className = 'attach-img'; body.appendChild(img);
+        }
+        const a = document.createElement('a'); a.href = m.fileData; a.download = m.fileName; a.className = 'attach-chip'; a.textContent = m.fileName; body.appendChild(a);
+      }
+    }
+
+    function renderServerTextView() {
+      const srv = getActiveServer();
+      const box = $('text-channel-messages');
+      const msgs = serverChatHistory[srv.id] || [];
+      box.innerHTML = '';
+      if (!msgs.length) {
+        const row = document.createElement('div'); row.className = 'msg';
+        const av = document.createElement('div'); av.className = 'msg-avatar'; av.textContent = 'GF';
+        const body = document.createElement('div'); body.className = 'msg-body';
+        appendMessageBody(body, { author: 'Système', time: '', text: `Bienvenue dans # général de ${srv.name}.` });
+        row.appendChild(av); row.appendChild(body); box.appendChild(row);
+      } else {
+        msgs.forEach(m => {
+          const row = document.createElement('div'); row.className = 'msg';
+          const av = document.createElement('div'); av.className = 'msg-avatar';
+          applyAvatarStyle(av, m.author, m.author === (usernameInput.value.trim() || 'Fried'));
+          const body = document.createElement('div'); body.className = 'msg-body';
+          appendMessageBody(body, m);
+          row.appendChild(av); row.appendChild(body); box.appendChild(row);
+        });
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function pushGeneralMessage(payload) {
+      const srv = getActiveServer();
+      if (!serverChatHistory[srv.id]) serverChatHistory[srv.id] = [];
+      serverChatHistory[srv.id].push({
+        author: usernameInput.value.trim() || 'Fried',
+        time: new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }),
+        ...payload
+      });
+      localStorage.setItem('gf_srv_chat', JSON.stringify(serverChatHistory));
+      renderServerTextView();
+    }
+
+    $('text-channel-form').onsubmit = e => {
+      e.preventDefault(); const inp = $('text-channel-input'); const text = inp.value.trim(); if (!text) return;
+      pushGeneralMessage({ text }); inp.value = '';
     };
-</script>
 
-<style>
-.gf-ctrl-wrap{position:relative;display:inline-flex;align-items:center}
-.gf-dd{display:none;position:absolute;top:100%;right:0;margin-top:6px;min-width:230px;background:#141418;border:1px solid #333;border-radius:8px;padding:6px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.6)}
-.gf-dd.open{display:block}
-.gf-dd button{display:block;width:100%;text-align:left;background:none;border:0;color:#eee;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px}
-.gf-dd button:hover{background:#25252d}
-#mediaStage{display:none;flex-direction:column;gap:10px;width:100%;height:100%;min-height:420px;box-sizing:border-box}
-#mediaStage.active{display:flex}
-#gfStageGrid{display:flex;gap:12px;flex:1;min-height:0}
-#localVideo,#remoteVideo{flex:1;width:100%;height:100%;object-fit:contain;background:#000;border-radius:10px}
-</style>
-<script>
-(function(){
-const btnCam = document.getElementById("btnCam");
-const btnShare = document.getElementById("btnShare");
-const topBar = btnCam ? btnCam.parentElement : null;
-if (!btnCam || !topBar) return;
+    $('general-file-btn').onclick = () => $('general-file-input').click();
+    $('general-file-input').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (f.size > 4 * 1024 * 1024) { toast('Fichier trop lourd (max 4 Mo en local)'); e.target.value = ''; return; }
+      const r = new FileReader();
+      r.onload = () => { pushGeneralMessage({ text: $('text-channel-input').value.trim(), fileName: f.name, fileType: f.type, fileData: r.result }); $('text-channel-input').value = ''; };
+      r.readAsDataURL(f); e.target.value = '';
+    };
 
-function attachPicker(btn, kind, label){
-const wrap = document.createElement("span");
-wrap.className = "gf-ctrl-wrap";
-btn.parentNode.insertBefore(wrap, btn);
-wrap.appendChild(btn);
-const arrow = document.createElement("button");
-arrow.type = "button";
-arrow.textContent = "▾";
-arrow.title = "Choisir " + label;
-arrow.style.cssText = "margin-left:2px;padding:6px 8px;border-radius:6px;border:1px solid #3a3a44;background:#1c1c22;color:#fff;cursor:pointer";
-const dd = document.createElement("div");
-dd.className = "gf-dd";
-wrap.appendChild(arrow);
-wrap.appendChild(dd);
-arrow.onclick = async (e) => {
-  e.stopPropagation();
-  document.querySelectorAll(".gf-dd.open").forEach(x => { if (x !== dd) x.classList.remove("open"); });
-  const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === kind);
-  dd.innerHTML = "";
-  devs.forEach((d, i) => {
-    const item = document.createElement("button");
-    item.type = "button";
-    item.textContent = d.label || (label + " " + (i + 1));
-    item.onclick = () => { dd.classList.remove("open"); startSource(kind, d.deviceId); };
-    dd.appendChild(item);
-  });
-  dd.classList.toggle("open");
-};
-}
+    function playTone(freq, start, duration, type = 'sine', vol = 0.08) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime + start);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime + start);
+      gain.gain.exponentialRampToValueAtTime(vol, audioCtx.currentTime + start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + start + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + start); osc.stop(audioCtx.currentTime + start + duration + 0.02);
+    }
+    const sfx = {
+      join: () => { if (!soundsToggle.checked) return; playTone(440, 0, 0.09); playTone(660, 0.08, 0.14); },
+      leave: () => { if (!soundsToggle.checked) return; playTone(520, 0, 0.09); playTone(320, 0.08, 0.15); },
+      userJoin: () => { if (!soundsToggle.checked) return; playTone(587, 0, 0.08); playTone(880, 0.07, 0.12); },
+      userLeave: () => { if (!soundsToggle.checked) return; playTone(480, 0, 0.08); playTone(300, 0.07, 0.12); },
+      mute: () => { if (!soundsToggle.checked) return; playTone(360, 0, 0.07, 'triangle', 0.06); playTone(260, 0.05, 0.09, 'triangle', 0.05); },
+      unmute: () => { if (!soundsToggle.checked) return; playTone(300, 0, 0.07, 'triangle', 0.06); playTone(460, 0.05, 0.09, 'triangle', 0.05); },
+      msg: () => { if (!soundsToggle.checked) return; playTone(740, 0, 0.08, 'sine', 0.05); },
+      test: () => { playTone(523, 0, 0.08, 'sine', 0.09); playTone(784, 0.09, 0.14, 'sine', 0.09); }
+    };
 
-const btnMic = document.createElement("button");
-btnMic.id = "btnMic"; btnMic.type = "button"; btnMic.textContent = "Micro";
-btnMic.style.cssText = btnCam.style.cssText || "padding:6px 12px;border-radius:6px;border:1px solid #3a3a44;background:#1c1c22;color:#fff;cursor:pointer";
-btnShare.insertAdjacentElement("afterend", btnMic);
+    const savedName = localStorage.getItem('gf_username');
+    if (savedName) usernameInput.value = savedName;
+    function syncProfileUI() {
+      const n = usernameInput.value.trim() || 'Fried';
+      displayNameEl.textContent = n; applyAvatarStyle(userAvatarEl, n, true);
+      localStorage.setItem('gf_username', n);
+      if (room) {
+        const myTileAv = document.querySelector(`#local-${CSS.escape(room.localParticipant.identity)} .avatar`);
+        if (myTileAv) applyAvatarStyle(myTileAv, n, true);
+        renderVoiceMembers();
+      }
+    }
+    applyThemeColors(); syncProfileUI(); setAdminState(sessionStorage.getItem('gf_admin') === '1'); syncMainView();
 
-attachPicker(btnCam, "videoinput", "caméra");
-attachPicker(btnMic, "audioinput", "micro");
-if (btnShare) attachPicker(btnShare, "videoinput", "écran");
-document.addEventListener("click", () => document.querySelectorAll(".gf-dd.open").forEach(x => x.classList.remove("open")));
+    $('toggle-drawer').onclick = () => channelsBar.classList.toggle('collapsed');
+    $('toggle-chat').onclick = () => chatBar.classList.toggle('closed');
+    $('close-chat').onclick = () => chatBar.classList.add('closed');
+    $('copy-invite').onclick = () => { navigator.clipboard.writeText(location.href); toast('Lien copié'); };
+    $('toggle-strip').onclick = () => { const h = strip.classList.toggle('hidden'); $('toggle-strip').textContent = h ? 'Afficher les participants' : 'Masquer les participants'; };
 
-const mainArea = document.querySelector("main") || document.getElementById("lobbyCard")?.parentElement || document.body;
-let stage = document.getElementById("mediaStage");
-if (!stage) {
-stage = document.createElement("div");
-stage.id = "mediaStage";
-stage.innerHTML = '<div style="display:flex;gap:8px;justify-content:flex-end"><button id="btnFs" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #444;background:#222;color:#fff;cursor:pointer">Plein écran</button><button id="btnStop" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #622;background:#3a1414;color:#fff;cursor:pointer">Couper</button></div><div id="gfStageGrid"><video id="localVideo" autoplay muted playsinline></video><video id="remoteVideo" autoplay playsinline style="display:none"></video></div>';
-mainArea.appendChild(stage);
-}
-const lv = document.getElementById("localVideo");
-const rv = document.getElementById("remoteVideo");
-const lc = document.getElementById("lobbyCard");
-let curVideoId = localStorage.getItem("gf_cam_id") || "";
-let curAudioId = localStorage.getItem("gf_mic_id") || "";
+    $('pulse-test-btn').onclick = () => { sfx.test(); toast('Test audio envoyé'); };
+    $('pulse-mute-btn').onclick = () => { if (room) toggleMic(); else toast('Connecte-toi à un salon vocal'); };
+    $('pulse-fs-btn').onclick = () => {
+      activeView = 'voice'; syncMainView();
+      const stage = $('stage-voice');
+      if (document.fullscreenElement) document.exitFullscreen();
+      else stage.requestFullscreen?.().catch(() => {});
+    };
+    $('pulse-focus-btn').onclick = () => {
+      activeView = 'voice'; syncMainView();
+      const firstTile = grid.querySelector('.tile');
+      if (!firstTile) return;
+      focusedTileId = focusedTileId === firstTile.id ? null : firstTile.id;
+      refreshLayout();
+    };
 
-async function startSource(kind, deviceId){
-const prev = window.localStream;
-let s;
-if (kind === "screen") {
-  s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 }, audio: true });
-} else if (kind === "audioinput") {
-  curAudioId = deviceId; localStorage.setItem("gf_mic_id", deviceId);
-  s = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: deviceId } }, video: curVideoId ? { deviceId: { exact: curVideoId } } : true });
-} else {
-  curVideoId = deviceId; localStorage.setItem("gf_cam_id", deviceId);
-  s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: deviceId } }, audio: curAudioId ? { deviceId: { exact: curAudioId } } : true });
-}
-window.localStream = s;
-if (lc) lc.style.display = "none";
-stage.classList.add("active");
-if (kind !== "audioinput" && lv) { lv.srcObject = s; await lv.play().catch(()=>{}); }
-if (typeof swapTrack === "function") await swapTrack(s);
-if (prev && prev !== s) prev.getTracks().forEach(t => t.stop());
-}
+    $('unlock-admin').onclick = () => {
+      if ($('admin-pass').value === ADMIN_PASSWORD) { $('admin-pass').value = ''; setAdminState(true); toast('Mode Admin déverrouillé'); }
+      else toast('Mot de passe incorrect');
+    };
+    $('lock-admin').onclick = () => { setAdminState(false); toast('Mode Admin verrouillé'); };
 
-btnCam.onclick = () => startSource("videoinput", curVideoId).catch(()=>{});
-btnMic.onclick = () => startSource("audioinput", curAudioId).catch(()=>{});
-if (btnShare) btnShare.onclick = () => startSource("screen", "").catch(()=>{});
-document.getElementById("btnFs").onclick = () => { const el = (rv && rv.srcObject) ? rv : lv; el?.requestFullscreen?.().catch(()=>{}); };
-document.getElementById("btnStop").onclick = () => { window.localStream?.getTracks().forEach(t => t.stop()); if (lv) lv.srcObject = null; stage.classList.remove("active"); if (lc) lc.style.display = ""; };
-})();
-</script>
-<div id="gfBottomBar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px;background:#121216;border-radius:10px;margin-top:8px;">
-<button id="gfMuteMic" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #3a3a44;background:#1e1e26;color:#fff;cursor:pointer;">Muet micro</button>
-<select id="gfMicSelect" style="padding:7px 10px;border-radius:8px;border:1px solid #3a3a44;background:#15151b;color:#fff;max-width:220px;"></select>
-<button id="gfMuteCam" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #3a3a44;background:#1e1e26;color:#fff;cursor:pointer;">Caméra off</button>
-<select id="gfCamSelect" style="padding:7px 10px;border-radius:8px;border:1px solid #3a3a44;background:#15151b;color:#fff;max-width:220px;"></select>
-<button id="gfScreenBtn" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #3a3a44;background:#1e1e26;color:#fff;cursor:pointer;">Partager écran</button>
-<button id="gfFsBtn" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #3a3a44;background:#1e1e26;color:#fff;cursor:pointer;">Plein écran</button>
-<button id="gfStopBtn" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #622;background:#3a1414;color:#fff;cursor:pointer;">Couper</button>
+    $('col-1').oninput = e => { localStorage.setItem('gf_col1', e.target.value); applyThemeColors(); };
+    $('col-2').oninput = e => { localStorage.setItem('gf_col2', e.target.value); applyThemeColors(); };
+    $('col-3').oninput = e => { localStorage.setItem('gf_col3', e.target.value); applyThemeColors(); };
+
+    async function openQuickAudioAt(el) {
+      hideCtxMenu(); await loadDevices();
+      $('quick-mic-select').innerHTML = micSelect.innerHTML;
+      $('quick-speaker-select').innerHTML = speakerSelect.innerHTML;
+      $('quick-mic-select').value = micSelect.value;
+      $('quick-speaker-select').value = speakerSelect.value;
+      const vol = Number(localStorage.getItem('gf_input_vol') || 100);
+      $('quick-input-vol').value = vol; $('quick-input-vol-val').textContent = vol + '%';
+      const rect = el.getBoundingClientRect();
+      quickAudioPop.style.left = Math.max(12, rect.left - 190) + 'px';
+      quickAudioPop.style.bottom = (window.innerHeight - rect.top + 8) + 'px';
+      quickAudioPop.style.top = 'auto'; quickAudioPop.classList.add('open');
+    }
+
+    $('open-settings').onclick = () => { loadDevices(); settingsModal.classList.add('open'); };
+    $('open-settings').oncontextmenu = async e => { e.preventDefault(); e.stopPropagation(); await openQuickAudioAt(e.currentTarget); };
+    $('mic-arrow').onclick = async e => { e.stopPropagation(); await openQuickAudioAt(e.currentTarget); };
+    $('speaker-arrow').onclick = async e => { e.stopPropagation(); await openQuickAudioAt(e.currentTarget); };
+
+    $('quick-mic-select').onchange = async e => { micSelect.value = e.target.value; if (room && micSelect.value) { await room.switchActiveDevice('audioinput', micSelect.value); await startLocalMeter(); } };
+    $('quick-speaker-select').onchange = async e => { speakerSelect.value = e.target.value; if (room && speakerSelect.value) await room.switchActiveDevice('audiooutput', speakerSelect.value); };
+    $('quick-input-vol').oninput = e => {
+      const v = Number(e.target.value); localStorage.setItem('gf_input_vol', String(v));
+      $('quick-input-vol-val').textContent = v + '%';
+      if (micGainNode) micGainNode.gain.value = Math.min(2, Math.max(0, v / 100));
+    };
+    $('quick-open-full-settings').onclick = () => { quickAudioPop.classList.remove('open'); $('open-settings').click(); };
+
+    const closeSettings = () => { syncProfileUI(); settingsModal.classList.remove('open'); };
+    $('close-settings').onclick = closeSettings; $('save-settings').onclick = closeSettings;
+
+    $('close-server-modal').onclick = () => serverModal.classList.remove('open');
+    $('srv-modal-save').onclick = () => {
+      const srv = servers.find(s => s.id === editingServerId); if (!srv) return;
+      const n = $('srv-modal-name').value.trim(); if (n) { srv.name = n; srv.abbr = n.slice(0, 2).toUpperCase(); }
+      const applyFile = (inputId, cb) => { const f = $(inputId).files[0]; if (!f) { cb(); return; } const r = new FileReader(); r.onload = () => cb(r.result); r.readAsDataURL(f); };
+      applyFile('srv-modal-icon', iconUrl => { if (iconUrl) srv.icon = iconUrl; applyFile('srv-modal-banner', bannerUrl => { if (bannerUrl) srv.banner = bannerUrl; saveServers(); renderServers(); renderChannels(); serverModal.classList.remove('open'); toast('Serveur mis à jour'); }); });
+    };
+    $('srv-modal-delete').onclick = () => {
+      if (servers.length <= 1) return toast('Au moins 1 serveur requis');
+      servers = servers.filter(s => s.id !== editingServerId);
+      activeServerId = servers[0].id; currentRoomName = servers[0].channels[0] || 'Gaming';
+      saveServers(); renderServers(); renderChannels(); syncMainView(); serverModal.classList.remove('open'); toast('Serveur supprimé');
+    };
+
+    $('close-stream-modal').onclick = () => streamModal.classList.remove('open');
+    $('apply-stream-quick').onclick = async () => {
+      bitrateSelect.value = $('stream-bitrate-quick').value; codecSelect.value = $('stream-codec-quick').value;
+      streamModal.classList.remove('open'); toast('Qualité enregistrée');
+      if (room && screenEnabled) { await room.localParticipant.setScreenShareEnabled(false); screenEnabled = false; await startScreenShare(); }
+    };
+
+    $('avatar-input').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { localStorage.setItem('gf_avatar', r.result); syncProfileUI(); }; r.readAsDataURL(f); };
+
+    async function loadDevices() {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const pm = micSelect.value, ps = speakerSelect.value, pc = camSelect.value;
+        micSelect.innerHTML = '<option value="">Défaut système</option>';
+        speakerSelect.innerHTML = '<option value="">Défaut système</option>';
+        camSelect.innerHTML = '<option value="">Défaut système</option>';
+        devices.forEach(d => {
+          const opt = document.createElement('option'); opt.value = d.deviceId;
+          if (d.kind === 'audioinput') { opt.textContent = d.label || 'Micro'; micSelect.appendChild(opt); }
+          else if (d.kind === 'audiooutput') { opt.textContent = d.label || 'Sortie audio'; speakerSelect.appendChild(opt); }
+          else if (d.kind === 'videoinput') { opt.textContent = d.label || 'Caméra'; camSelect.appendChild(opt); }
+        });
+        if (pm) micSelect.value = pm; if (ps) speakerSelect.value = ps; if (pc) camSelect.value = pc;
+      } catch {}
+    }
+    loadDevices();
+
+    micSelect.onchange = async () => { if (room && micSelect.value) { await room.switchActiveDevice('audioinput', micSelect.value); await startLocalMeter(); } };
+    speakerSelect.onchange = async () => { if (room && speakerSelect.value) await room.switchActiveDevice('audiooutput', speakerSelect.value); };
+    camSelect.onchange = async () => { if (room && camSelect.value) await room.switchActiveDevice('videoinput', camSelect.value); };
+
+    function refreshLayout() {
+      const tiles = Array.from(document.querySelectorAll('.tile:not(#cam-preview-tile)'));
+      if (!focusedTileId || !$(focusedTileId)) {
+        focusedTileId = null; videoLayout.classList.remove('focus-mode');
+        tiles.forEach(t => { t.classList.remove('focused'); grid.appendChild(t); });
+      } else {
+        videoLayout.classList.add('focus-mode');
+        tiles.forEach(t => { if (t.id === focusedTileId) { t.classList.add('focused'); grid.appendChild(t); } else { t.classList.remove('focused'); strip.appendChild(t); } });
+      }
+    }
+
+    function getOrCreateTile(tileId, label, isScreen = false) {
+      let tile = $(tileId);
+      if (!tile) {
+        tile = document.createElement('div'); tile.className = 'tile'; tile.id = tileId;
+        const avatar = document.createElement('div'); avatar.className = 'avatar'; applyAvatarStyle(avatar, label, tileId.startsWith('local-'));
+        const tag = document.createElement('div'); tag.className = 'name-tag'; tag.textContent = label;
+        const actions = document.createElement('div'); actions.className = 'tile-actions';
+        if (isScreen && tileId.startsWith('local-screen-')) {
+          const qBtn = document.createElement('button'); qBtn.className = 'tile-btn'; qBtn.textContent = 'Qualité';
+          qBtn.onclick = e => { e.stopPropagation(); $('stream-bitrate-quick').value = bitrateSelect.value; $('stream-codec-quick').value = codecSelect.value; streamModal.classList.add('open'); };
+          actions.appendChild(qBtn);
+        }
+        if (!isConstrainedBrowser && document.pictureInPictureEnabled) {
+          const pipBtn = document.createElement('button'); pipBtn.className = 'tile-btn'; pipBtn.textContent = 'Détacher';
+          pipBtn.onclick = async e => { e.stopPropagation(); const video = tile.querySelector('video'); if (!video) return; try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else await video.requestPictureInPicture(); } catch {} };
+          actions.appendChild(pipBtn);
+        }
+        const fsBtn = document.createElement('button'); fsBtn.className = 'tile-btn'; fsBtn.textContent = 'Plein écran';
+        fsBtn.onclick = e => { e.stopPropagation(); if (document.fullscreenElement) document.exitFullscreen(); else tile.requestFullscreen(); };
+        actions.appendChild(fsBtn);
+        tile.onclick = () => { focusedTileId = (focusedTileId === tileId) ? null : tileId; refreshLayout(); };
+        tile.appendChild(avatar); tile.appendChild(tag); tile.appendChild(actions); grid.appendChild(tile); refreshLayout();
+      }
+      return tile;
+    }
+
+    function attachVideoToTile(track, tileId, label, isScreen = false) {
+      const tile = getOrCreateTile(tileId, label, isScreen);
+      const old = tile.querySelector('video'); if (old) old.remove();
+      const avatar = tile.querySelector('.avatar'); if (avatar) avatar.style.display = 'none';
+      const el = track.attach(); el.autoplay = true; el.playsInline = true;
+      if (tileId.startsWith('local-')) el.muted = true;
+      tile.prepend(el);
+    }
+
+    function removeVideoFromTile(tileId, removeWhole = false) {
+      const tile = $(tileId); if (!tile) return;
+      if (removeWhole) { if (focusedTileId === tileId) focusedTileId = null; tile.remove(); refreshLayout(); return; }
+      const old = tile.querySelector('video'); if (old) old.remove();
+      const avatar = tile.querySelector('.avatar'); if (avatar) avatar.style.display = 'flex';
+    }
+
+    function addChatMessage(author, text) {
+      const div = document.createElement('div'); div.className = 'msg';
+      const time = new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
+      const av = document.createElement('div'); av.className = 'msg-avatar';
+      applyAvatarStyle(av, author, room && author === room.localParticipant.identity);
+      const body = document.createElement('div'); body.className = 'msg-body';
+      appendMessageBody(body, { author, time, text });
+      div.appendChild(av); div.appendChild(body);
+      chatMessages.appendChild(div); chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function updateControls(connected) {
+      document.body.classList.toggle('in-call', connected);
+      voicePanel.classList.toggle('open', connected);
+      chatInput.disabled = !connected; chatSend.disabled = !connected;
+      micBtn.classList.toggle('muted', connected && !micEnabled);
+      $('pulse-mute-btn').classList.toggle('btn-primary', connected && micEnabled);
+      deafenBtn.classList.toggle('muted', deafened);
+      $('dock-cam-btn').classList.toggle('active', connected && camEnabled);
+      $('dock-screen-btn').classList.toggle('active', connected && screenEnabled);
+      $('dock-stop-btn').querySelector('span').textContent = screenEnabled ? 'Arrêter le stream' : 'Raccrocher';
+      userSubEl.textContent = connected ? currentRoomName : 'Hors ligne';
+    }
+
+    async function connectRoom() {
+      const participantName = usernameInput.value.trim() || 'Fried';
+      statusEl.textContent = 'Connexion...'; statusEl.className = '';
+      try {
+        const res = await fetch('/api/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roomName: currentRoomName, participantName }) });
+        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Erreur serveur');
+        room = new LivekitClient.Room();
+        room.on(LivekitClient.RoomEvent.TrackSubscribed, (track, pub, participant) => {
+          if (track.kind === 'video') {
+            const isScreen = pub.source === LivekitClient.Track.Source.ScreenShare;
+            attachVideoToTile(track, isScreen ? 'screen-' + participant.identity : 'tile-' + participant.identity, isScreen ? participant.identity + ' (Écran)' : participant.identity, isScreen);
+          } else {
+            const audioEl = track.attach();
+            audioEl.muted = deafened || localMutedPeers.has(participant.identity);
+            audioEl.volume = Math.min(1, (memberVolumes[participant.identity] ?? 100) / 100);
+            remoteAudios.set(participant.identity, audioEl);
+            if (speakerSelect.value && typeof audioEl.setSinkId === 'function') audioEl.setSinkId(speakerSelect.value).catch(() => {});
+            document.body.appendChild(audioEl);
+          }
+        });
+        room.on(LivekitClient.RoomEvent.TrackUnsubscribed, (track, pub, participant) => {
+          track.detach().forEach(el => el.remove());
+          if (track.kind === 'audio') remoteAudios.delete(participant.identity);
+          if (track.kind === 'video') removeVideoFromTile(pub.source === LivekitClient.Track.Source.ScreenShare ? 'screen-' + participant.identity : 'tile-' + participant.identity, pub.source === LivekitClient.Track.Source.ScreenShare);
+        });
+        room.on(LivekitClient.RoomEvent.ParticipantConnected, p => { getOrCreateTile('tile-' + p.identity, p.identity); renderVoiceMembers(); sfx.userJoin(); toast(p.identity + ' a rejoint'); });
+        room.on(LivekitClient.RoomEvent.ParticipantDisconnected, p => { removeVideoFromTile('tile-' + p.identity, true); removeVideoFromTile('screen-' + p.identity, true); remoteAudios.delete(p.identity); renderVoiceMembers(); sfx.userLeave(); toast(p.identity + ' a quitté'); });
+        room.on(LivekitClient.RoomEvent.ActiveSpeakersChanged, speakers => { activeSpeakersSet = new Set(speakers.map(s => s.identity)); syncSpeakingVisuals(); });
+        room.on(LivekitClient.RoomEvent.DataReceived, (payload, participant) => { try { const msg = JSON.parse(new TextDecoder().decode(payload)); if (msg.type === 'chat') { addChatMessage(participant ? participant.identity : 'Ami', msg.text); sfx.msg(); } } catch {} });
+
+        await room.connect(data.url, data.token);
+        micEnabled = true; camEnabled = false; screenEnabled = false;
+        await applyMicGainTrack(micSelect.value || undefined);
+        await loadDevices(); await startLocalMeter();
+
+        emptyState.style.display = 'none'; videoLayout.style.display = 'flex';
+        grid.innerHTML = ''; strip.innerHTML = ''; focusedTileId = null;
+        getOrCreateTile('local-' + room.localParticipant.identity, room.localParticipant.identity);
+
+        callSeconds = 0; clearInterval(callTimer);
+        callTimer = setInterval(() => { callSeconds++; const t = $('ch-timer'); if (t) t.textContent = formatTime(callSeconds); }, 1000);
+
+        statusEl.textContent = 'Connecté : ' + currentRoomName; statusEl.className = 'connected';
+        chatMessages.innerHTML = ''; activeView = 'voice'; syncMainView(); renderChannels(); updateControls(true); sfx.join();
+      } catch (err) { console.error(err); statusEl.textContent = 'Erreur : ' + err.message; updateControls(false); }
+    }
+
+    function disconnectRoom() {
+      stopLocalMeter();
+      if (micGainCtx) { micGainCtx.close().catch(() => {}); micGainCtx = null; micGainNode = null; micGainSource = null; micGainDest = null; }
+      if (room) { room.disconnect(); room = null; sfx.leave(); }
+      clearInterval(callTimer); callSeconds = 0; activeSpeakersSet.clear(); remoteAudios.clear();
+      grid.innerHTML = ''; strip.innerHTML = ''; focusedTileId = null;
+      videoLayout.style.display = 'none'; emptyState.style.display = 'block';
+      statusEl.textContent = 'Hors ligne'; statusEl.className = '';
+      renderChannels(); updateControls(false);
+    }
+
+    async function toggleMic() {
+      if (!room) return;
+      micEnabled = !micEnabled;
+      await room.localParticipant.setMicrophoneEnabled(micEnabled);
+      if (!micEnabled) { localSpeaking = false; syncSpeakingVisuals(); }
+      micEnabled ? sfx.unmute() : sfx.mute();
+      updateControls(true);
+    }
+
+    function stopCamPreview() { if (camPreviewStream) { camPreviewStream.getTracks().forEach(t => t.stop()); camPreviewStream = null; } const vid = $('cam-preview-video'); if (vid) vid.srcObject = null; }
+    async function refreshCamPreview() {
+      stopCamPreview();
+      const deviceId = $('picker-cam-select').value || undefined;
+      const h = Number($('picker-cam-res').value || 1080);
+      const fps = Number($('picker-cam-fps').value || 60);
+      const mirror = $('picker-cam-mirror').value === '1';
+      const vid = $('cam-preview-video'); vid.style.transform = mirror ? 'scaleX(-1)' : 'none';
+      try { camPreviewStream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: deviceId ? { exact: deviceId } : undefined, width: h === 1080 ? 1920 : 1280, height: h, frameRate: fps }, audio: false }); vid.srcObject = camPreviewStream; } catch { toast('Aperçu caméra indisponible'); }
+    }
+
+    $('join-btn').onclick = connectRoom; $('leave-btn').onclick = disconnectRoom; micBtn.onclick = toggleMic;
+    deafenBtn.onclick = () => { deafened = !deafened; remoteAudios.forEach((a, id) => { a.muted = deafened || localMutedPeers.has(id); }); deafened ? sfx.mute() : sfx.unmute(); updateControls(!!room); };
+
+    window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; if (e.key.toLowerCase() === 'm' && room) toggleMic(); });
+
+    async function toggleCameraFlow() {
+      if (!room) return;
+      const localId = 'local-' + room.localParticipant.identity;
+      if (camEnabled) { await room.localParticipant.setCameraEnabled(false); camEnabled = false; removeVideoFromTile(localId, false); updateControls(true); return; }
+      await loadDevices(); $('picker-cam-select').innerHTML = camSelect.innerHTML; $('picker-cam-select').value = camSelect.value;
+      camPickerModal.classList.add('open'); await refreshCamPreview();
+    }
+    $('dock-cam-btn').onclick = toggleCameraFlow;
+    $('picker-cam-select').onchange = refreshCamPreview; $('picker-cam-res').onchange = refreshCamPreview; $('picker-cam-fps').onchange = refreshCamPreview; $('picker-cam-mirror').onchange = refreshCamPreview;
+    $('close-cam-picker').onclick = () => { stopCamPreview(); camPickerModal.classList.remove('open'); };
+    $('confirm-cam-picker').onclick = async () => {
+      const deviceId = $('picker-cam-select').value || undefined; const h = Number($('picker-cam-res').value || 1080); const fps = Number($('picker-cam-fps').value || 60); const mirror = $('picker-cam-mirror').value === '1';
+      camSelect.value = deviceId || ''; stopCamPreview(); camPickerModal.classList.remove('open');
+      const localId = 'local-' + room.localParticipant.identity;
+      await room.localParticipant.setCameraEnabled(true, { deviceId, resolution: { width: h === 1080 ? 1920 : 1280, height: h, frameRate: fps } });
+      camEnabled = true;
+      const pub = room.localParticipant.getTrackPublication(LivekitClient.Track.Source.Camera);
+      if (pub && pub.track) { attachVideoToTile(pub.track, localId, room.localParticipant.identity); const vid = $(localId)?.querySelector('video'); if (vid) vid.style.transform = mirror ? 'scaleX(-1)' : 'none'; }
+      updateControls(true);
+    };
+
+    async function startScreenShare() {
+      const screenId = 'local-screen-' + room.localParticipant.identity;
+      const maxBitrate = parseInt(bitrateSelect.value, 10) || 8000000;
+      const videoCodec = isConstrainedBrowser ? 'h264' : (codecSelect.value || 'vp9');
+      await room.localParticipant.setScreenShareEnabled(true, { audio: true, resolution: LivekitClient.VideoPresets.h1080.resolution }, { videoCodec, videoEncoding: { maxBitrate, maxFramerate: 60 }, simulcast: false });
+      screenEnabled = true;
+      const pub = room.localParticipant.getTrackPublication(LivekitClient.Track.Source.ScreenShare);
+      if (pub && pub.track) { attachVideoToTile(pub.track, screenId, room.localParticipant.identity + ' (Écran)', true); pub.track.on('ended', () => { screenEnabled = false; removeVideoFromTile(screenId, true); updateControls(true); }); }
+    }
+    async function toggleScreenFlow() {
+      if (!room) return; const screenId = 'local-screen-' + room.localParticipant.identity;
+      try { if (!screenEnabled) await startScreenShare(); else { await room.localParticipant.setScreenShareEnabled(false); screenEnabled = false; removeVideoFromTile(screenId, true); } } catch { screenEnabled = false; removeVideoFromTile(screenId, true); }
+      updateControls(true);
+    }
+    $('dock-screen-btn').onclick = toggleScreenFlow;
+    $('dock-stop-btn').onclick = async () => {
+      if (!room) return;
+      if (screenEnabled) { const screenId = 'local-screen-' + room.localParticipant.identity; await room.localParticipant.setScreenShareEnabled(false).catch(() => {}); screenEnabled = false; removeVideoFromTile(screenId, true); updateControls(true); }
+      else disconnectRoom();
+    };
+
+    $('chat-form').onsubmit = async e => {
+      e.preventDefault(); const text = chatInput.value.trim(); if (!text || !room) return;
+      await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ type: 'chat', text })), { reliable: true });
+      addChatMessage(room.localParticipant.identity, text); chatInput.value = '';
+    };
+  </script>
+
+
+<div id="gf-onboarding" style="position:fixed;inset:0;z-index:99999;background:rgba(10,10,16,.92);display:none;align-items:center;justify-content:center;padding:16px;">
+<div style="width:100%;max-width:380px;background:#181822;border:1px solid #2e2e42;border-radius:14px;padding:20px;color:#fff;font-family:system-ui,sans-serif;">
+<h3 style="margin:0 0 6px;font-size:1.15rem;">Créer ton profil Get Fried</h3>
+<p style="margin:0 0 14px;font-size:.9rem;color:#b8b8cc;">Première visite sur cet appareil : choisis ton pseudo et une photo optionnelle.</p>
+<label style="display:block;font-size:.85rem;margin-bottom:4px;">Pseudo</label>
+<input id="gf-modal-name" type="text" maxlength="24" placeholder="Ex. Alex" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #3a3a52;background:#101018;color:#fff;margin-bottom:12px;" />
+<label style="display:block;font-size:.85rem;margin-bottom:4px;">Photo de profil (optionnel)</label>
+<input id="gf-modal-avatar" type="file" accept="image/*" style="width:100%;margin-bottom:14px;font-size:.85rem;" />
+<button id="gf-modal-save" type="button" style="width:100%;padding:11px;border:0;border-radius:8px;background:#ea580c;color:#fff;font-weight:700;cursor:pointer;">Enregistrer et entrer</button>
+</div>
 </div>
 <script>
-(function(){
-const stage = document.getElementById("mediaStage");
-const bar = document.getElementById("gfBottomBar");
-const lv = document.getElementById("localVideo");
-if (stage && bar && !stage.contains(bar)) stage.appendChild(bar);
-const micSel = document.getElementById("gfMicSelect");
-const camSel = document.getElementById("gfCamSelect");
-let micMuted = false, camMuted = false;
+(function () {
+const devId = localStorage.getItem("gf_device_id") || crypto.randomUUID();
+localStorage.setItem("gf_device_id", devId);
 
-async function refreshDevices(){
-if (!navigator.mediaDevices?.enumerateDevices) return;
-const devs = await navigator.mediaDevices.enumerateDevices();
-const fill = (sel, kind, label) => {
-  if (!sel) return;
-  const cur = sel.value;
-  const list = devs.filter(d => d.kind === kind);
-  sel.innerHTML = list.map((d,i)=>`<option value="${d.deviceId}">${d.label || label+" "+(i+1)}</option>`).join("");
-  if (cur) sel.value = cur;
-};
-fill(micSel, "audioinput", "Micro");
-fill(camSel, "videoinput", "Caméra");
+const modal = document.getElementById("gf-onboarding");
+const nameInput = document.getElementById("gf-modal-name");
+const avatarInput = document.getElementById("gf-modal-avatar");
+const saveBtn = document.getElementById("gf-modal-save");
+const inp = document.getElementById("username");
+const disp = document.getElementById("display-name");
+
+let avatarData = localStorage.getItem("gf_avatar") || "";
+
+function applyProfile(name) {
+const clean = (name || "").trim().slice(0, 24);
+if (inp) inp.value = clean;
+if (disp) disp.textContent = clean;
+if (clean) localStorage.setItem("gf_username", clean);
 }
 
-async function applyStream(mode){
-const prev = window.localStream;
-const audioOpt = micSel?.value ? { deviceId: { exact: micSel.value } } : true;
-const videoOpt = mode === "screen"
-  ? { frameRate: 60 }
-  : (camSel?.value ? { deviceId: { exact: camSel.value } } : true);
-const s = mode === "screen"
-  ? await navigator.mediaDevices.getDisplayMedia({ video: videoOpt, audio: true })
-  : await navigator.mediaDevices.getUserMedia({ audio: audioOpt, video: videoOpt });
-s.getAudioTracks().forEach(t => t.enabled = !micMuted);
-s.getVideoTracks().forEach(t => t.enabled = !camMuted);
-window.localStream = s;
-if (lv) { lv.srcObject = s; lv.style.display = "block"; await lv.play().catch(()=>{}); }
-if (stage) { stage.style.display = "flex"; stage.classList.add("active"); }
-const lc = document.getElementById("lobbyCard"); if (lc) lc.style.display = "none";
-if (typeof swapTrack === "function") await swapTrack(s);
-if (prev && prev !== s) prev.getTracks().forEach(t => t.stop());
-await refreshDevices();
+function openModal() {
+if (!modal) return;
+if (nameInput) nameInput.value = "";
+modal.style.display = "flex";
+setTimeout(() => nameInput && nameInput.focus(), 50);
 }
 
-document.getElementById("gfMuteMic")?.addEventListener("click", (e) => {
-micMuted = !micMuted;
-window.localStream?.getAudioTracks().forEach(t => t.enabled = !micMuted);
-e.target.textContent = micMuted ? "Réactiver micro" : "Muet micro";
+if (avatarInput) {
+avatarInput.addEventListener("change", () => {
+  const file = avatarInput.files && avatarInput.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 128; canvas.height = 128;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, 128, 128);
+      avatarData = canvas.toDataURL("image/jpeg", 0.75);
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
 });
-document.getElementById("gfMuteCam")?.addEventListener("click", (e) => {
-camMuted = !camMuted;
-window.localStream?.getVideoTracks().forEach(t => t.enabled = !camMuted);
-e.target.textContent = camMuted ? "Caméra on" : "Caméra off";
+}
+
+if (saveBtn) {
+saveBtn.addEventListener("click", () => {
+  const clean = (nameInput && nameInput.value || "").trim().slice(0, 24);
+  if (!clean) { nameInput && nameInput.focus(); return; }
+  localStorage.setItem("gf_profile_done", "1");
+  if (avatarData) localStorage.setItem("gf_avatar", avatarData);
+  applyProfile(clean);
+  modal.style.display = "none";
 });
-micSel?.addEventListener("change", () => applyStream("cam").catch(()=>{}));
-camSel?.addEventListener("change", () => applyStream("cam").catch(()=>{}));
-document.getElementById("gfScreenBtn")?.addEventListener("click", () => applyStream("screen").catch(()=>{}));
-document.getElementById("gfFsBtn")?.addEventListener("click", () => (document.getElementById("remoteVideo")?.srcObject ? document.getElementById("remoteVideo") : lv)?.requestFullscreen?.().catch(()=>{}));
-document.getElementById("gfStopBtn")?.addEventListener("click", () => {
-window.localStream?.getTracks().forEach(t => t.stop());
-if (lv) lv.srcObject = null;
-if (stage) { stage.style.display = "none"; stage.classList.remove("active"); }
-});
-refreshDevices();
+}
+
+if (inp) {
+inp.addEventListener("change", () => applyProfile(inp.value));
+}
+
+const done = localStorage.getItem("gf_profile_done") === "1";
+const saved = (localStorage.getItem("gf_username") || "").trim();
+if (!done || !saved) {
+applyProfile("");
+openModal();
+} else {
+applyProfile(saved);
+}
 })();
 </script>
-<script>(function(){const FIXED_ID=localStorage.getItem("gf_fixed_id")||"lessebas";localStorage.setItem("gf_fixed_id",FIXED_ID);let peer=null,activeCall=null,dataConn=null,localStream=null,p2pMic=true,p2pCam=false,p2pScreen=false;const $=id=>document.getElementById(id);function ensureLocalTile(label){const grid=$("video-grid"),empty=$("empty-state"),layout=$("video-layout");if(empty)empty.style.display="none";if(layout)layout.style.display="flex";let tile=$("p2p-local-tile");if(!tile&&grid){tile=document.createElement("div");tile.className="tile";tile.id="p2p-local-tile";const v=document.createElement("video");v.id="p2p-local-video";v.autoplay=true;v.muted=true;v.playsInline=true;const tag=document.createElement("div");tag.className="name-tag";tag.textContent=label+" (Moi)";tile.append(v,tag);grid.prepend(tile);}return $("p2p-local-video");}function ensureRemoteTile(stream){const grid=$("video-grid"),empty=$("empty-state"),layout=$("video-layout");if(empty)empty.style.display="none";if(layout)layout.style.display="flex";let tile=$("p2p-remote-tile");if(!tile&&grid){tile=document.createElement("div");tile.className="tile";tile.id="p2p-remote-tile";const v=document.createElement("video");v.id="p2p-remote-video";v.autoplay=true;v.playsInline=true;const tag=document.createElement("div");tag.className="name-tag";tag.textContent="Ami (P2P)";tile.append(v,tag);grid.append(tile);}const rv=$("p2p-remote-video");if(rv){rv.srcObject=stream;rv.play().catch(()=>{});}}async function replaceVideoSender(stream){const pc=activeCall&&activeCall.peerConnection;const track=stream&&stream.getVideoTracks()[0];if(pc&&track){const sender=pc.getSenders().find(s=>s.track&&s.track.kind==="video");if(sender)await sender.replaceTrack(track).catch(()=>{});}}function bindCall(call){activeCall=call;call.on("stream",s=>ensureRemoteTile(s));call.on("close",()=>{$("p2p-remote-tile")?.remove();activeCall=null;});}function initPeer(){if(typeof Peer==="undefined")return;peer=new Peer(FIXED_ID,{debug:1});peer.on("open",id=>{const st=$("status");if(st){st.textContent="P2P : "+id;st.className="connected";}const sub=$("user-sub");if(sub)sub.textContent="ID : "+id;});peer.on("connection",conn=>{dataConn=conn;conn.on("data",d=>{if(d&&d.type==="chat"&&typeof addChatMessage==="function")addChatMessage(d.author||"Ami",d.text);});});peer.on("call",async call=>{if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}).catch(()=>null);call.answer(localStream);bindCall(call);});}window.addEventListener("load",()=>{initPeer();const params=new URLSearchParams(location.search);const target=params.get("call")||params.get("peer");const joinBtn=$("join-btn");if(joinBtn)joinBtn.onclick=async()=>{const peerId=target||prompt("ID P2P de ton ami (ex. lessebas) :","lessebas");if(!peerId||!peer)return;if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}).catch(()=>null);dataConn=peer.connect(peerId.trim());dataConn.on("data",d=>{if(d&&d.type==="chat"&&typeof addChatMessage==="function")addChatMessage(d.author||"Ami",d.text);});const call=peer.call(peerId.trim(),localStream);if(call)bindCall(call);document.body.classList.add("in-call");if($("chat-input"))$("chat-input").disabled=false;if($("chat-send"))$("chat-send").disabled=false;};const camBtn=$("dock-cam-btn");if(camBtn)camBtn.onclick=async()=>{const name=($("username")?.value||"Fried").trim();if(!p2pCam){const s=await navigator.mediaDevices.getUserMedia({video:true,audio:true});localStream=s;p2pCam=true;p2pScreen=false;const lv=ensureLocalTile(name);if(lv){lv.srcObject=s;lv.play().catch(()=>{});}await replaceVideoSender(s);}else{localStream?.getVideoTracks().forEach(t=>t.stop());p2pCam=false;$("p2p-local-tile")?.remove();}camBtn.classList.toggle("active",p2pCam);};const scrBtn=$("dock-screen-btn");if(scrBtn)scrBtn.onclick=async()=>{const name=($("username")?.value||"Fried").trim();if(!p2pScreen){const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:60},audio:true});localStream=s;p2pScreen=true;p2pCam=false;const lv=ensureLocalTile(name+" (Écran)");if(lv){lv.srcObject=s;lv.play().catch(()=>{});}await replaceVideoSender(s);}else{localStream?.getTracks().forEach(t=>t.stop());p2pScreen=false;$("p2p-local-tile")?.remove();}scrBtn.classList.toggle("active",p2pScreen);};const micBtn=$("mic-btn");if(micBtn)micBtn.onclick=()=>{p2pMic=!p2pMic;localStream?.getAudioTracks().forEach(t=>t.enabled=p2pMic);micBtn.classList.toggle("muted",!p2pMic);};const stopBtn=$("dock-stop-btn");if(stopBtn)stopBtn.onclick=()=>{activeCall?.close();localStream?.getTracks().forEach(t=>t.stop());localStream=null;p2pCam=false;p2pScreen=false;$("p2p-local-tile")?.remove();$("p2p-remote-tile")?.remove();document.body.classList.remove("in-call");if($("video-layout"))$("video-layout").style.display="none";if($("empty-state"))$("empty-state").style.display="block";};const chatForm=$("chat-form");if(chatForm)chatForm.onsubmit=e=>{e.preventDefault();const inp=$("chat-input"),txt=inp?.value.trim();if(!txt)return;const author=($("username")?.value||"Fried").trim();if(dataConn&&dataConn.open)dataConn.send({type:"chat",author,text:txt});if(typeof addChatMessage==="function")addChatMessage(author,txt);inp.value="";};});})();</script>
 
 
-<!-- GF_P2P_VOICE -->
+
+
+
+
+
+
+
+<!-- GF_RESPONSIVE_SUITE -->
 <style>
-  #gf-vol-dock{display:none!important}
-  #gf-top-voice{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;margin:0 4px}
-  #gf-top-voice button{padding:5px 8px;border-radius:8px;border:1px solid #333247;background:#1e1d2b;color:#fff;cursor:pointer;font-size:.76rem;white-space:nowrap}
-  #gf-top-voice button.mut{background:#dc2626;border-color:#dc2626}
-  #gf-top-voice label{display:inline-flex;align-items:center;gap:4px;font-size:.74rem;color:#d1d5db;white-space:nowrap}
-  #gf-top-voice input[type=range]{width:62px;accent-color:#ff5a1f}
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { max-width: 100%; overflow-x: hidden; }
+@media (orientation: landscape) and (max-height: 540px) {
+html { font-size: 13px; }
+body { zoom: 0.85; }
+.topbar, .header, .room-header { flex-wrap: wrap; gap: 6px; }
+}
+</style>
+<!-- /GF_RESPONSIVE_SUITE -->
+
+
+
+
+<!-- GF_DISCORD_PORTRAIT -->
+<style>
+.gf-dc-bar { display: none; }
+
+@media (max-width: 767px) and (orientation: portrait) {
+body { padding-bottom: 62px !important; }
+.gf-dc-bar {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  position: fixed; left: 0; right: 0; bottom: 0; height: 54px; z-index: 99990;
+  background: #111218; border-top: 1px solid #2b2d38;
+}
+.gf-dc-bar button {
+  border: 0; background: transparent; color: #b5bac1;
+  font-weight: 600; font-size: 0.85rem; cursor: pointer;
+}
+.gf-dc-bar button[aria-pressed="true"] {
+  color: #fff; background: rgba(234, 88, 12, 0.24); border-top: 2px solid #ea580c;
+}
+
+/* Vue Salons (defaut en portrait) */
+body[data-gf-dc="nav"] #servers-bar,
+body[data-gf-dc="nav"] #channels-bar {
+  display: flex !important; flex-direction: column !important;
+  position: fixed !important; top: 0; bottom: 54px; z-index: 99980;
+}
+body[data-gf-dc="nav"] #servers-bar { left: 0; width: 72px; }
+body[data-gf-dc="nav"] #channels-bar { left: 72px; right: 0; width: auto; overflow-y: auto; }
+body[data-gf-dc="nav"] #chat-bar { display: none !important; }
+
+/* Vue Stream */
+body[data-gf-dc="stage"] #servers-bar,
+body[data-gf-dc="stage"] #channels-bar,
+body[data-gf-dc="stage"] #chat-bar { display: none !important; }
+body[data-gf-dc="stage"] #stage-voice { display: flex !important; width: 100% !important; }
+
+/* Vue Chat */
+body[data-gf-dc="chat"] #servers-bar,
+body[data-gf-dc="chat"] #channels-bar { display: none !important; }
+body[data-gf-dc="chat"] #chat-bar {
+  display: flex !important; flex-direction: column !important;
+  position: fixed !important; inset: 0 0 54px 0 !important;
+  width: 100% !important; z-index: 99980;
+}
+}
+</style>
+<script>
+(function () {
+function isPortrait() {
+return window.innerWidth <= 767 && window.innerHeight >= window.innerWidth;
+}
+const old = document.getElementById("gf-dc-bar");
+if (old) old.remove();
+
+const bar = document.createElement("div");
+bar.id = "gf-dc-bar";
+bar.className = "gf-dc-bar";
+bar.innerHTML =
+'<button type="button" data-dc="nav" aria-pressed="true">Salons</button>' +
+'<button type="button" data-dc="stage" aria-pressed="false">Stream</button>' +
+'<button type="button" data-dc="chat" aria-pressed="false">Chat</button>';
+document.body.appendChild(bar);
+
+function setDc(mode) {
+if (!isPortrait()) { document.body.removeAttribute("data-gf-dc"); return; }
+document.body.setAttribute("data-gf-dc", mode);
+bar.querySelectorAll("button").forEach(b =>
+  b.setAttribute("aria-pressed", String(b.dataset.dc === mode))
+);
+}
+
+bar.addEventListener("click", e => {
+const btn = e.target.closest("button[data-dc]");
+if (!btn) return;
+setDc(btn.dataset.dc);
+});
+
+const drawerBtn = document.getElementById("toggle-drawer");
+if (drawerBtn) drawerBtn.addEventListener("click", () => { if (isPortrait()) setDc("nav"); });
+
+const chatBtn = document.getElementById("toggle-chat");
+if (chatBtn) chatBtn.addEventListener("click", () => { if (isPortrait()) setDc("chat"); });
+
+window.addEventListener("resize", () => {
+if (!isPortrait()) document.body.removeAttribute("data-gf-dc");
+else if (!document.body.getAttribute("data-gf-dc")) setDc("nav");
+});
+
+if (isPortrait()) {
+setDc("nav");
+setTimeout(() => { if (isPortrait()) setDc("nav"); }, 400);
+}
+})();
+</script>
+<!-- /GF_DISCORD_PORTRAIT -->
+
+
+
+<!-- GF_LANDSCAPE_TWEAK -->
+<style>
+@media (orientation: landscape) and (max-height: 540px) {
+#servers-bar { width: 64px !important; min-width: 64px !important; }
+#chat-bar { width: 240px !important; max-width: 28vw !important; }
+#stage-voice { flex: 1 1 auto !important; min-width: 0 !important; }
+#stage-voice header,
+#stage-voice .topbar,
+#stage-voice .room-header,
+#strip-wrapper {
+  height: auto !important;
+  min-height: 44px !important;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+}
+</style>
+<!-- /GF_LANDSCAPE_TWEAK -->
+<!-- GF_MOBILE_VOICE_JOIN -->
+<style>
+  #gf-join-sheet {
+    position: fixed; inset: 0; z-index: 99998;
+    display: none; align-items: flex-end; justify-content: center;
+    background: rgba(0, 0, 0, 0.65); padding: 14px;
+  }
+  #gf-join-sheet.open { display: flex; }
+  #gf-join-sheet[data-force-hide="1"] { display: none !important; }
+  #gf-join-card {
+    width: 100%; max-width: 420px; background: #161722;
+    border: 1px solid #32344a; border-radius: 14px; padding: 16px;
+    color: #f3f4f8; font-family: system-ui, sans-serif;
+  }
+  #gf-join-title { font-size: 1rem; font-weight: 700; margin-bottom: 12px; }
+  #gf-join-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #gf-join-actions button {
+    padding: 11px 12px; border-radius: 10px; border: 0;
+    font-weight: 700; cursor: pointer; font-size: 0.92rem;
+  }
+  #gf-join-confirm { background: #ea580c; color: #fff; }
+  #gf-join-cancel { background: #262838; color: #d5d7e3; }
+</style>
+<div id="gf-join-sheet" role="dialog" aria-modal="true" data-force-hide="1">
+  <div id="gf-join-card">
+    <div id="gf-join-title">Rejoindre le salon</div>
+    <div id="gf-join-actions">
+      <button type="button" id="gf-join-cancel">Annuler</button>
+      <button type="button" id="gf-join-confirm">Rejoindre</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  function isPortrait() {
+    return window.innerWidth <= 767 && window.innerHeight >= window.innerWidth;
+  }
+  const sheet = document.getElementById("gf-join-sheet");
+  const title = document.getElementById("gf-join-title");
+  const btnOk = document.getElementById("gf-join-confirm");
+  const btnCancel = document.getElementById("gf-join-cancel");
+  let pendingRow = null;
+
+  function findJoinButton() {
+    const stage = document.getElementById("stage-voice") || document.body;
+    const candidates = Array.from(stage.querySelectorAll("button"));
+    return candidates.find(b => /rejoindre|join/i.test((b.textContent || "").trim())) || null;
+  }
+
+  function closeSheet() {
+    sheet.classList.remove("open");
+    sheet.setAttribute("data-force-hide", "1");
+    pendingRow = null;
+  }
+
+  function openSheet(label) {
+    title.textContent = "Rejoindre " + label + " ?";
+    btnOk.textContent = "Rejoindre";
+    sheet.removeAttribute("data-force-hide");
+    sheet.classList.add("open");
+  }
+
+  btnCancel.addEventListener("click", closeSheet);
+  sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
+
+  btnOk.addEventListener("click", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const row = pendingRow;
+    closeSheet();
+    if (row) row.click();
+    setTimeout(() => {
+      const joinBtn = findJoinButton();
+      if (joinBtn) joinBtn.click();
+      const stageTab = document.querySelector('#gf-dc-bar button[data-dc="stage"]');
+      if (stageTab) stageTab.click();
+      closeSheet();
+    }, 160);
+    setTimeout(closeSheet, 450);
+  });
+
+  document.addEventListener("click", e => {
+    if (!isPortrait()) return;
+    if (e.target.closest("#gf-join-sheet, #gf-dc-bar")) return;
+
+    const gen = e.target.closest("#general-channel-item");
+    if (gen) {
+      closeSheet();
+      const chatTab = document.querySelector('#gf-dc-bar button[data-dc="chat"]');
+      if (chatTab) setTimeout(() => chatTab.click(), 80);
+      return;
+    }
+
+    const row = e.target.closest("#channels-bar .channel-item, #channels-bar button, #channels-bar [data-channel], #channels-bar [data-room]");
+    if (!row || row.id === "general-channel-item" || row.id === "add-channel-btn") return;
+
+    const text = (row.textContent || "").trim();
+    if (!text || text === "+") return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    pendingRow = row;
+    openSheet(text);
+  }, true);
+})();
+</script>
+<!-- /GF_MOBILE_VOICE_JOIN -->
+
+
+<!-- GF_BRAND_LOGO_SIZE -->
+<style>
+  #server-banner {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    padding: 8px 14px !important;
+    box-sizing: border-box !important;
+  }
+  #server-banner img.gf-brand-img,
+  #server-banner .brand-logo,
+  #server-banner svg,
+  .brand-logo img {
+    width: 58px !important;
+    height: 58px !important;
+    min-width: 58px !important;
+    max-height: 100% !important;
+    border-radius: 12px !important;
+    object-fit: contain !important;
+    margin: 0 !important;
+    flex: 0 0 auto !important;
+  }
+  #brand-title,
+  #server-title {
+    color: #ffffff !important;
+    margin: 0 !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+</style>
+<script>
+(function () {
+  const banner = document.getElementById("server-banner");
+  const title = document.getElementById("brand-title") || document.getElementById("server-title");
+  if (!banner) return;
+  let img = banner.querySelector("img.gf-brand-img");
+  if (!img) {
+    img = document.createElement("img");
+    img.className = "gf-brand-img";
+    img.alt = "Get Fried";
+    img.src = "/logo.png?v=" + Date.now();
+    if (title) banner.insertBefore(img, title);
+    else banner.prepend(img);
+  }
+  banner.querySelectorAll("svg").forEach(s => { if (!s.closest("button")) s.style.display = "none"; });
+})();
+</script>
+<!-- /GF_BRAND_LOGO_SIZE -->
+<!-- GF_VOICE_ROSTER -->
+<style>
+  .gf-voice-roster {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 4px 0 8px 14px;
+    padding-left: 10px;
+    border-left: 1px solid rgba(255,255,255,0.12);
+  }
+  .gf-voice-user {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.78rem;
+    color: #d4d7e5;
+    line-height: 1.2;
+  }
+  .gf-voice-avatar {
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    object-fit: cover;
+    background: #25283a;
+    border: 1px solid rgba(255,255,255,0.18);
+    flex: 0 0 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: #fff;
+  }
+  .gf-voice-more {
+    font-size: 0.72rem;
+    color: #9aa0b8;
+    padding-left: 25px;
+  }
+</style>
+<script>
+(function () {
+  function norm(s) { return (s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+
+  function renderRoster(roomMap) {
+    const bar = document.getElementById("channels-bar");
+    if (!bar) return;
+    const rows = bar.querySelectorAll(".channel-item, [data-channel], [data-room]");
+    rows.forEach(row => {
+      if (row.id === "general-channel-item" || row.id === "add-channel-btn") return;
+      const label = norm((row.textContent || "").split("\n")[0]);
+      const users = roomMap[label] || [];
+      let box = row.nextElementSibling;
+      if (!box || !box.classList || !box.classList.contains("gf-voice-roster")) {
+        box = document.createElement("div");
+        box.className = "gf-voice-roster";
+        row.insertAdjacentElement("afterend", box);
+      }
+      box.innerHTML = "";
+      if (!users.length) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "flex";
+      users.slice(0, 6).forEach(u => {
+        const item = document.createElement("div");
+        item.className = "gf-voice-user";
+        if (u.avatar) {
+          const img = document.createElement("img");
+          img.className = "gf-voice-avatar";
+          img.src = u.avatar;
+          img.alt = u.name || "";
+          item.appendChild(img);
+        } else {
+          const badge = document.createElement("span");
+          badge.className = "gf-voice-avatar";
+          badge.textContent = (u.name || "?").trim().slice(0, 1).toUpperCase();
+          item.appendChild(badge);
+        }
+        const span = document.createElement("span");
+        span.textContent = u.name || "Utilisateur";
+        item.appendChild(span);
+        box.appendChild(item);
+      });
+      if (users.length > 6) {
+        const more = document.createElement("div");
+        more.className = "gf-voice-more";
+        more.textContent = "+" + (users.length - 6) + " autre(s)";
+        box.appendChild(more);
+      }
+    });
+  }
+
+  window.gfSetVoiceRoster = function (roomMap) {
+    renderRoster(roomMap || {});
+  };
+
+  // Fallback : lit les participants visibles dans #stage-voice pour le salon actif
+  const observer = new MutationObserver(() => {
+    const activeEl = document.getElementById("target-room") || document.getElementById("voice-room-sub");
+    const activeRoom = norm(activeEl ? activeEl.textContent : "");
+    if (!activeRoom) return;
+    const stage = document.getElementById("stage-voice");
+    if (!stage) return;
+    const names = Array.from(stage.querySelectorAll("[data-participant-name], .participant-name, .tile-name"))
+      .map(el => (el.textContent || "").trim())
+      .filter(Boolean);
+    if (names.length) {
+      const map = {};
+      map[activeRoom] = names.map(name => ({ name }));
+      renderRoster(map);
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+<!-- /GF_VOICE_ROSTER -->
+<!-- GF_VOICE_POLL -->
+<script>
+(function () {
+async function refreshRoster() {
+try {
+  const r = await fetch("/api/voice-roster", { cache: "no-store" });
+  if (!r.ok) return;
+  const data = await r.json();
+  if (data && data.rooms && typeof window.gfSetVoiceRoster === "function") {
+    window.gfSetVoiceRoster(data.rooms);
+  }
+} catch (_) {}
+}
+refreshRoster();
+setInterval(refreshRoster, 5000);
+})();
+</script>
+<!-- /GF_VOICE_POLL -->
+<!-- GF_CAM_POPOVER -->
+<style>
+  .gf-cam-arrow {
+    margin-left: 4px;
+    padding: 0 4px;
+    font-size: 11px;
+    line-height: 1;
+    opacity: .85;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .gf-cam-arrow:hover { background: rgba(255,255,255,.12); opacity: 1; }
+  #gfCamPopover {
+    position: fixed;
+    z-index: 9999;
+    min-width: 250px;
+    background: #14161f;
+    color: #f4f4f6;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.55);
+    display: none;
+    font-size: 12px;
+  }
+  #gfCamPopover label { display: block; opacity: .75; margin: 6px 0 3px; font-size: 11px; }
+  #gfCamPopover select, #gfCamPopover button {
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,.15);
+    background: #1f2330;
+    color: #fff;
+    padding: 6px 8px;
+  }
+  #gfCamPopover .gf-cam-apply {
+    margin-top: 8px;
+    background: #ea580c;
+    border-color: transparent;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #gfCamPopover .gf-cam-status { margin-top: 6px; font-size: 11px; opacity: .8; min-height: 14px; }
+</style>
+<div id="gfCamPopover" role="dialog" aria-label="Paramètres caméra">
+  <div style="font-weight:600;margin-bottom:4px;">Caméra rapide</div>
+  <label for="gfCamDevice">Périphérique</label>
+  <select id="gfCamDevice"></select>
+  <label for="gfCamPreset">Qualité</label>
+  <select id="gfCamPreset">
+    <option value="1280x720x30">720p 30 FPS</option>
+    <option value="1920x1080x30" selected>1080p 30 FPS</option>
+    <option value="1920x1080x60">1080p 60 FPS</option>
+  </select>
+  <button type="button" class="gf-cam-apply" id="gfCamApply">Appliquer la caméra</button>
+  <div class="gf-cam-status" id="gfCamStatus"></div>
+</div>
+<script>
+(function () {
+  const pop = document.getElementById("gfCamPopover");
+  const selDev = document.getElementById("gfCamDevice");
+  const selPre = document.getElementById("gfCamPreset");
+  const btnApply = document.getElementById("gfCamApply");
+  const statusEl = document.getElementById("gfCamStatus");
+  if (!pop || !selDev || !btnApply) return;
+
+  function findCamButton() {
+    const candidates = Array.from(document.querySelectorAll("button, [role='button']"));
+    return candidates.find(el => {
+      if (el.closest("#gfCamPopover")) return false;
+      const txt = ((el.getAttribute("aria-label") || "") + " " + (el.title || "") + " " + (el.id || "") + " " + (el.textContent || "")).toLowerCase();
+      return /\b(cam|camera|caméra|webcam)\b/.test(txt);
+    });
+  }
+
+  async function loadDevices() {
+    try {
+      const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+      const saved = localStorage.getItem("gf_cam_device_id") || "";
+      selDev.innerHTML = "";
+      devs.forEach((d, i) => {
+        const opt = document.createElement("option");
+        opt.value = d.deviceId;
+        opt.textContent = d.label || ("Caméra " + (i + 1));
+        if (d.deviceId === saved) opt.selected = true;
+        selDev.appendChild(opt);
+      });
+    } catch (e) {
+      statusEl.textContent = "Permissions caméra requises.";
+    }
+  }
+
+  function positionPopover(anchor) {
+    const r = anchor.getBoundingClientRect();
+    const top = Math.min(window.innerHeight - 230, r.bottom + 8);
+    const left = Math.max(12, Math.min(window.innerWidth - 270, r.left - 40));
+    pop.style.top = top + "px";
+    pop.style.left = left + "px";
+  }
+
+  function attachArrow() {
+    const camBtn = findCamButton();
+    if (!camBtn || camBtn.dataset.gfArrowAttached) return;
+    camBtn.dataset.gfArrowAttached = "1";
+    const arrow = document.createElement("span");
+    arrow.className = "gf-cam-arrow";
+    arrow.textContent = "▾";
+    arrow.title = "Options caméra";
+    arrow.addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const opening = pop.style.display !== "block";
+      pop.style.display = opening ? "block" : "none";
+      if (opening) {
+        positionPopover(camBtn);
+        await loadDevices();
+      }
+    });
+    camBtn.appendChild(arrow);
+
+    const savedPreset = localStorage.getItem("gf_cam_preset");
+    if (savedPreset) selPre.value = savedPreset;
+  }
+
+  btnApply.addEventListener("click", async () => {
+    const deviceId = selDev.value;
+    const [w, h, fps] = selPre.value.split("x").map(Number);
+    localStorage.setItem("gf_cam_device_id", deviceId);
+    localStorage.setItem("gf_cam_preset", selPre.value);
+    statusEl.textContent = "Application...";
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { deviceId: deviceId ? { exact: deviceId } : undefined, width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: fps } },
+        audio: false
+      });
+      const track = stream.getVideoTracks()[0];
+      let replaced = false;
+      const room = window.gfRoom || window.livekitRoom || window.room;
+      if (room && room.localParticipant) {
+        const pub = Array.from(room.localParticipant.videoTrackPublications.values())[0];
+        if (pub && pub.track && typeof pub.track.replaceTrack === "function") {
+          await pub.track.replaceTrack(track);
+          replaced = true;
+        } else if (typeof room.localParticipant.publishTrack === "function") {
+          await room.localParticipant.publishTrack(track);
+          replaced = true;
+        }
+      }
+      window.dispatchEvent(new CustomEvent("gf:camera-changed", { detail: { deviceId, width: w, height: h, fps, track } }));
+      statusEl.textContent = replaced ? "Caméra mise à jour en direct." : "Préférence enregistrée (re-toggle cam).";
+    } catch (e) {
+      statusEl.textContent = "Erreur : " + (e.message || e);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!pop.contains(e.target) && !e.target.closest(".gf-cam-arrow")) {
+      pop.style.display = "none";
+    }
+  });
+
+  const obs = new MutationObserver(attachArrow);
+  obs.observe(document.body, { childList: true, subtree: true });
+  attachArrow();
+})();
+</script>
+<!-- /GF_CAM_POPOVER -->
+
+<!-- GF_SHARE_POPOVER -->
+<style>
+  .gf-share-arrow {
+    margin-left: 4px;
+    padding: 0 4px;
+    font-size: 11px;
+    line-height: 1;
+    opacity: .85;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .gf-share-arrow:hover { background: rgba(255,255,255,.12); opacity: 1; }
+  #gfSharePopover {
+    position: fixed;
+    z-index: 9999;
+    min-width: 250px;
+    background: #14161f;
+    color: #f4f4f6;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.55);
+    display: none;
+    font-size: 12px;
+  }
+  #gfSharePopover label { display: block; opacity: .75; margin: 6px 0 3px; font-size: 11px; }
+  #gfSharePopover select, #gfSharePopover button {
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,.15);
+    background: #1f2330;
+    color: #fff;
+    padding: 6px 8px;
+  }
+  #gfSharePopover .gf-share-apply {
+    margin-top: 8px;
+    background: #ea580c;
+    border-color: transparent;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #gfSharePopover .gf-share-status { margin-top: 6px; font-size: 11px; opacity: .8; min-height: 14px; }
+</style>
+<div id="gfSharePopover" role="dialog" aria-label="Paramètres partage d'écran">
+  <div style="font-weight:600;margin-bottom:4px;">Partage d'écran rapide</div>
+  <label for="gfSharePreset">Résolution / FPS</label>
+  <select id="gfSharePreset">
+    <option value="1280x720x30">720p 30 FPS (léger)</option>
+    <option value="1920x1080x30">1080p 30 FPS</option>
+    <option value="1920x1080x60" selected>1080p 60 FPS</option>
+  </select>
+  <label for="gfShareAudio">Audio système</label>
+  <select id="gfShareAudio">
+    <option value="1" selected>Inclure l'audio du partage</option>
+    <option value="0">Vidéo seulement</option>
+  </select>
+  <button type="button" class="gf-share-apply" id="gfShareApply">Démarrer / Appliquer</button>
+  <div class="gf-share-status" id="gfShareStatus"></div>
+</div>
+<script>
+(function () {
+  const pop = document.getElementById("gfSharePopover");
+  const selPre = document.getElementById("gfSharePreset");
+  const selAud = document.getElementById("gfShareAudio");
+  const btnApply = document.getElementById("gfShareApply");
+  const statusEl = document.getElementById("gfShareStatus");
+  if (!pop || !selPre || !btnApply) return;
+
+  function findShareButton() {
+    const candidates = Array.from(document.querySelectorAll("button, [role='button']"));
+    return candidates.find(el => {
+      if (el.closest("#gfSharePopover")) return false;
+      const txt = ((el.getAttribute("aria-label") || "") + " " + (el.title || "") + " " + (el.id || "") + " " + (el.textContent || "")).toLowerCase();
+      return /\b(screen|share|écran|partage|stream)\b/.test(txt);
+    });
+  }
+
+  function positionPopover(anchor) {
+    const r = anchor.getBoundingClientRect();
+    const top = Math.min(window.innerHeight - 230, r.bottom + 8);
+    const left = Math.max(12, Math.min(window.innerWidth - 270, r.left - 40));
+    pop.style.top = top + "px";
+    pop.style.left = left + "px";
+  }
+
+  function attachArrow() {
+    const shareBtn = findShareButton();
+    if (!shareBtn || shareBtn.dataset.gfShareArrowAttached) return;
+    shareBtn.dataset.gfShareArrowAttached = "1";
+    const arrow = document.createElement("span");
+    arrow.className = "gf-share-arrow";
+    arrow.textContent = "▾";
+    arrow.title = "Options partage d'écran";
+    arrow.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const opening = pop.style.display !== "block";
+      pop.style.display = opening ? "block" : "none";
+      if (opening) positionPopover(shareBtn);
+    });
+    shareBtn.appendChild(arrow);
+
+    const savedPreset = localStorage.getItem("gf_share_preset");
+    const savedAudio = localStorage.getItem("gf_share_audio");
+    if (savedPreset) selPre.value = savedPreset;
+    if (savedAudio !== null) selAud.value = savedAudio;
+  }
+
+  btnApply.addEventListener("click", async () => {
+    const [w, h, fps] = selPre.value.split("x").map(Number);
+    const wantAudio = selAud.value === "1";
+    localStorage.setItem("gf_share_preset", selPre.value);
+    localStorage.setItem("gf_share_audio", selAud.value);
+    statusEl.textContent = "Sélection de la fenêtre...";
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: fps } },
+        audio: wantAudio
+      });
+      const track = stream.getVideoTracks()[0];
+      let published = false;
+      const room = window.gfRoom || window.livekitRoom || window.room;
+      if (room && room.localParticipant && typeof room.localParticipant.publishTrack === "function") {
+        await room.localParticipant.publishTrack(track, { name: "screen" });
+        published = true;
+      }
+      window.dispatchEvent(new CustomEvent("gf:screen-changed", { detail: { width: w, height: h, fps, audio: wantAudio, stream } }));
+      statusEl.textContent = published ? "Partage actif." : "Flux prêt (relais vers l'app).";
+    } catch (e) {
+      statusEl.textContent = "Erreur : " + (e.message || e);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!pop.contains(e.target) && !e.target.closest(".gf-share-arrow")) {
+      pop.style.display = "none";
+    }
+  });
+
+  const obs = new MutationObserver(attachArrow);
+  obs.observe(document.body, { childList: true, subtree: true });
+  attachArrow();
+})();
+</script>
+<!-- /GF_SHARE_POPOVER -->
+
+
+
+<!-- GF_PC_MAKEOVER_NO_GRID -->
+<style id="gf-pc-makeover-style">
+@media (min-width: 901px) {
+.stage, #stage-voice {
+  background:
+    radial-gradient(ellipse 68% 54% at 50% 48%, rgba(255, 90, 31, 0.13), transparent 72%),
+    linear-gradient(180deg, #09090f 0%, #050508 100%) !important;
+}
+.empty-state {
+  width: min(460px, 92%);
+  max-width: 460px;
+  padding: 34px 30px;
+  border-radius: 18px;
+  background: rgba(16, 15, 25, 0.94) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.68) !important;
+}
+.gf-stage-meta {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  margin: 10px 0 16px; font-size: 0.74rem; color: #cbd5e1;
+}
+.gf-stage-pill {
+  padding: 3px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.gf-stage-pill.ok {
+  color: #86efac; border-color: rgba(35, 165, 90, 0.4); background: rgba(35, 165, 90, 0.14);
+}
+.gf-stage-actions {
+  display: flex; justify-content: center; gap: 8px; margin-top: 12px; flex-wrap: wrap;
+}
+.gf-pc-chip {
+  padding: 4px 10px; border-radius: 999px; font-size: 0.74rem;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f3f4f6; cursor: pointer; margin-left: 6px;
+}
+.gf-pc-chip:hover { border-color: var(--accent-3); }
+.gf-ch-count {
+  font-size: 0.68rem; padding: 1px 7px; border-radius: 999px;
+  background: rgba(35, 165, 90, 0.16); color: #86efac;
+  border: 1px solid rgba(35, 165, 90, 0.35); margin-left: auto;
+}
+body.in-call .hover-dock {
+  background: rgba(16, 15, 25, 0.92);
+  border-color: rgba(255, 90, 31, 0.32);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+}
+body.in-call .dock-round.active {
+  background: var(--accent-3);
+  color: #111318;
+  border-color: var(--accent-3);
+}
+.tile {
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55);
+}
+}
 </style>
 <script>
 (function(){
-  const $ = id => document.getElementById(id);
-  let muted = false;
-  function mountTop(){
-    const joinBtn = [...document.querySelectorAll("button")].find(b => /rejoindre le salon/i.test(b.textContent||""));
-    const bar = joinBtn && joinBtn.parentElement;
-    if (!bar) return;
-    const idInp = [...bar.querySelectorAll("input")].find(i => (i.value||"").includes("lessebas") || /id/i.test(i.placeholder||"")) || bar.querySelector("input");
-    if (idInp) { idInp.style.maxWidth = "130px"; idInp.style.minWidth = "90px"; idInp.style.flex = "0 1 130px"; }
-    if ($("gf-top-voice")) return;
-    const box = document.createElement("div");
-    box.id = "gf-top-voice";
-    box.innerHTML = '<button id="gf-peer-mute-btn" type="button">Muter ami</button><label>Micro <input id="gf-dock-in" type="range" min="0" max="200" value="100" /><span id="gf-dock-in-v">100%</span></label><label>Ami <input id="gf-dock-out" type="range" min="0" max="150" value="100" /><span id="gf-dock-out-v">100%</span></label>';
-    joinBtn.insertAdjacentElement("afterend", box);
-    const getRemoteMedia = () => [...document.querySelectorAll("audio,video")].filter(el => !el.muted && el.id !== "localVideo" && el.id !== "p2p-local-video");
-    const syncRemote = () => { const v = Math.min(1, (Number($("gf-dock-out")?.value)||100)/100); getRemoteMedia().forEach(el => { el.muted = muted; el.volume = v; }); };
-    $("gf-peer-mute-btn").onclick = e => { muted = !muted; e.target.classList.toggle("mut", muted); e.target.textContent = muted ? "Ami muet" : "Muter ami"; syncRemote(); };
-    $("gf-dock-out").oninput = e => { $("gf-dock-out-v").textContent = e.target.value+"%"; syncRemote(); };
-    $("gf-dock-in").oninput = e => { const val = Number(e.target.value); $("gf-dock-in-v").textContent = val+"%"; const s = $("quick-input-vol"); if (s) { s.value = val; s.dispatchEvent(new Event("input")); } };
-    setInterval(syncRemote, 1500);
+if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) return;
+
+const pulse = document.getElementById("topbar-pulse");
+if (pulse && !document.getElementById("gf-qa-invite")) {
+const inv = document.createElement("button");
+inv.type = "button";
+inv.className = "gf-pc-chip";
+inv.id = "gf-qa-invite";
+inv.textContent = "Invitation";
+inv.onclick = () => document.getElementById("copy-invite")?.click();
+pulse.insertAdjacentElement("afterend", inv);
+}
+
+const empty = document.getElementById("empty-state");
+const joinBtn = document.getElementById("join-btn");
+if (empty && joinBtn && !document.getElementById("gf-stage-meta")) {
+const meta = document.createElement("div");
+meta.id = "gf-stage-meta";
+meta.className = "gf-stage-meta";
+meta.innerHTML = '<span class="gf-stage-pill ok">LiveKit · Render</span><span class="gf-stage-pill" id="gf-codec-pill">VP9 · 8 Mbps</span><span class="gf-stage-pill" id="gf-room-pill">Prêt</span>';
+joinBtn.insertAdjacentElement("beforebegin", meta);
+
+const actions = document.createElement("div");
+actions.className = "gf-stage-actions";
+actions.innerHTML = '<button type="button" class="btn-small" id="gf-stage-share">Partager l\x27écran</button><button type="button" class="btn-small" id="gf-stage-copy">Copier l\x27invitation</button>';
+empty.appendChild(actions);
+
+document.getElementById("gf-stage-share").onclick = () => document.getElementById("dock-screen-btn")?.click();
+document.getElementById("gf-stage-copy").onclick = () => document.getElementById("copy-invite")?.click();
+
+setInterval(() => {
+  const codec = document.getElementById("codec-select")?.value?.toUpperCase() || "VP9";
+  const kbps = Math.round((Number(document.getElementById("bitrate-select")?.value || 8000000)) / 1000);
+  const cp = document.getElementById("gf-codec-pill");
+  if (cp) cp.textContent = codec + " · " + (kbps / 1000).toFixed(0) + " Mbps";
+  const live = document.body.classList.contains("in-call");
+  const rp = document.getElementById("gf-room-pill");
+  if (rp) rp.textContent = live ? "En appel" : "En attente";
+}, 500);
+}
+
+setInterval(() => {
+document.querySelectorAll("#channels-container .channel-item").forEach(item => {
+  const next = item.nextElementSibling;
+  const n = (next && next.classList.contains("voice-members")) ? next.querySelectorAll(".voice-member").length : 0;
+  let b = item.querySelector(".gf-ch-count");
+  if (n > 0) {
+    if (!b) { b = document.createElement("span"); b.className = "gf-ch-count"; item.appendChild(b); }
+    b.textContent = n + (n > 1 ? " connectés" : " connecté");
+  } else if (b) {
+    b.remove();
   }
-  window.addEventListener("load", () => { mountTop(); setTimeout(mountTop, 600); });
+});
+}, 1000);
 })();
 </script>
-<!-- /GF_P2P_VOICE -->
+<!-- /GF_PC_MAKEOVER_NO_GRID -->
+<!-- GF_SOBRE_POLISH -->
+<style id="gf-sobre-polish-style">
+@media (min-width: 901px) {
+.channels-bar {
+  background: linear-gradient(180deg, #14151b 0%, #0d0e12 100%) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+.chat-bar {
+  background: linear-gradient(180deg, #14151b 0%, #0d0e12 100%) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+.channel-item {
+  color: #e5e7eb !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+}
+.channel-item.active {
+  background: rgba(255, 255, 255, 0.10) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+}
+.msg {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f3f4f6 !important;
+}
+.gf-ch-ico {
+  width: 15px; height: 15px; flex-shrink: 0; opacity: 0.85;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+}
+</style>
+<script>
+(function(){
+if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) return;
+const icons = {
+gaming: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="7" width="18" height="10" rx="4"/><path d="M8 12h4M10 10v4M15.5 11.5h.01M17.5 13h.01"/></svg>',
+stream: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="2.5"/><path d="M7.5 7.5a6.5 6.5 0 0 0 0 9M16.5 7.5a6.5 6.5 0 0 1 0 9"/></svg>',
+studio: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="12" width="4" height="6" rx="1.5"/><rect x="17" y="12" width="4" height="6" rx="1.5"/></svg>'
+};
+function syncIcons(){
+document.querySelectorAll("#channels-container .channel-item").forEach(item => {
+  if (item.querySelector(".gf-ch-ico")) return;
+  const label = item.querySelector("span");
+  const name = (label ? label.textContent : item.textContent || "").trim().toLowerCase();
+  const svg = name.includes("game") ? icons.gaming : name.includes("stream") ? icons.stream : icons.studio;
+  const span = document.createElement("span");
+  span.className = "gf-ch-ico";
+  span.innerHTML = svg;
+  item.prepend(span);
+});
+}
+syncIcons();
+new MutationObserver(syncIcons).observe(document.getElementById("channels-container") || document.body, { childList: true, subtree: true });
+})();
+</script>
+<!-- /GF_SOBRE_POLISH -->
+<!-- GF_TOPBAR_LIVE_STATS -->
+<style id="gf-topbar-live-style">
+@media (min-width: 901px) {
+.gf-live-wrap { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
+.gf-live-pill {
+  padding: 4px 10px; border-radius: 999px; font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e5e7eb; cursor: pointer; white-space: nowrap;
+}
+.gf-live-pill.ok { border-color: rgba(45, 212, 191, 0.45); color: #99f6e4; }
+.gf-live-pill.warn { border-color: rgba(255, 165, 0, 0.55); color: #fde68a; }
+}
+</style>
+<script>
+(function(){
+if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) return;
+const host = document.getElementById("gf-qa-invite") || document.getElementById("topbar-pulse");
+if (!host || document.getElementById("gf-live-wrap")) return;
+
+const wrap = document.createElement("div");
+wrap.id = "gf-live-wrap";
+wrap.className = "gf-live-wrap";
+
+const statsPill = document.createElement("span");
+statsPill.id = "gf-rtc-stats";
+statsPill.className = "gf-live-pill";
+statsPill.textContent = "TX 0.0 · RX 0.0 Mbps · 0 Mo";
+
+const deployBtn = document.createElement("button");
+deployBtn.type = "button";
+deployBtn.id = "gf-render-status";
+deployBtn.className = "gf-live-pill ok";
+deployBtn.textContent = "Repli · Local";
+
+wrap.append(statsPill, deployBtn);
+host.insertAdjacentElement("afterend", wrap);
+
+const peers = new Set();
+const OrigRTC = window.RTCPeerConnection;
+if (OrigRTC && !OrigRTC.__gfWrapped) {
+function WrappedRTC(...args) {
+  const pc = new OrigRTC(...args);
+  peers.add(pc);
+  return pc;
+}
+WrappedRTC.prototype = OrigRTC.prototype;
+Object.setPrototypeOf(WrappedRTC, OrigRTC);
+WrappedRTC.__gfWrapped = true;
+window.RTCPeerConnection = WrappedRTC;
+}
+
+let prevTx = 0, prevRx = 0, prevTs = 0, sessionBytes = 0;
+function fmtVol(b) {
+return b >= 1e9 ? (b / 1e9).toFixed(2) + " Go" : Math.round(b / 1e6) + " Mo";
+}
+
+async function sampleStats() {
+let tx = 0, rx = 0;
+for (const pc of peers) {
+  if (pc.connectionState === "closed") { peers.delete(pc); continue; }
+  try {
+    const rep = await pc.getStats();
+    rep.forEach(r => {
+      if (r.type === "outbound-rtp" && !r.isRemote && typeof r.bytesSent === "number") tx += r.bytesSent;
+      if (r.type === "inbound-rtp" && !r.isRemote && typeof r.bytesReceived === "number") rx += r.bytesReceived;
+    });
+  } catch {}
+}
+const now = performance.now();
+if (prevTs > 0 && now > prevTs) {
+  const dt = (now - prevTs) / 1000;
+  const dTx = Math.max(0, tx - prevTx);
+  const dRx = Math.max(0, rx - prevRx);
+  sessionBytes += dTx + dRx;
+  const txMbps = ((dTx * 8) / dt / 1e6).toFixed(1);
+  const rxMbps = ((dRx * 8) / dt / 1e6).toFixed(1);
+  statsPill.textContent = "TX " + txMbps + " · RX " + rxMbps + " Mbps · " + fmtVol(sessionBytes);
+}
+prevTx = tx; prevRx = rx; prevTs = now;
+}
+
+let lastTag = "";
+async function checkDeploy() {
+try {
+  const res = await fetch(window.location.pathname + "?_gf_check=" + Date.now(), { cache: "no-store" });
+  const etag = res.headers.get("etag") || res.headers.get("last-modified") || String(res.headers.get("content-length") || "");
+  if (!lastTag) {
+    lastTag = etag;
+    deployBtn.textContent = "Render: prêt";
+    deployBtn.className = "gf-live-pill ok";
+    return;
+  }
+  if (etag && etag !== lastTag) {
+    deployBtn.textContent = "Render: MAJ dispo";
+    deployBtn.className = "gf-live-pill warn";
+  } else {
+    deployBtn.textContent = "Render: prêt";
+    deployBtn.className = "gf-live-pill ok";
+  }
+} catch {
+  deployBtn.textContent = "Render: redéploiement?";
+  deployBtn.className = "gf-live-pill warn";
+}
+}
+
+deployBtn.onclick = () => {
+if (deployBtn.textContent.indexOf("MAJ") !== -1) window.location.reload();
+else checkDeploy();
+};
+
+setInterval(sampleStats, 1500);
+checkDeploy();
+setInterval(checkDeploy, 30000);
+})();
+</script>
+<!-- /GF_TOPBAR_LIVE_STATS -->
+<!-- GF_FALLBACK_BTN -->
+<script>
+(function(){
+  if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) return;
+  const host = document.getElementById("gf-render-status") || document.getElementById("gf-live-wrap") || document.getElementById("gf-qa-invite");
+  if (!host || document.getElementById("gf-fallback-btn")) return;
+
+  const isFallback = /offline|github\.io/i.test(location.hostname + location.pathname) || true;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "gf-fallback-btn";
+  btn.className = "gf-live-pill";
+  btn.textContent = isFallback ? "Retour Render" : "Mode Repli";
+  btn.title = isFallback ? "Revenir sur Get Fried (Render)" : "Basculer vers ta version Get Fried offline/P2P";
+
+  btn.onclick = () => {
+    const key = isFallback ? "gf_primary_url" : "gf_fallback_url";
+    let target = (localStorage.getItem(key) || "").trim();
+    if (!target) {
+      target = prompt(
+        isFallback
+          ? "Entre l\x27URL de Get Fried sur Render :"
+          : "Entre l\x27URL de ton Get Fried offline (ex. https://fried5552.github.io/get-fried-offline/) :",
+        ""
+      ) || "";
+      target = target.trim();
+      if (!target) return;
+      localStorage.setItem(key, target);
+    }
+    window.location.href = target;
+  };
+
+  btn.oncontextmenu = (e) => {
+    e.preventDefault();
+    const key = isFallback ? "gf_primary_url" : "gf_fallback_url";
+    localStorage.removeItem(key);
+    btn.click();
+  };
+
+  host.insertAdjacentElement("afterend", btn);
+})();
+</script>
+<!-- /GF_FALLBACK_BTN -->
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
