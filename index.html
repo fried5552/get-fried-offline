@@ -2830,7 +2830,7 @@ box-shadow: none !important;
 <!-- /GF_TEXTE_BG_TRANSPARENT -->
 <!-- GF_LOCKED_FINISH -->
 <style id="gf-locked-finish-css">
-  /* Ne jamais filtrer ni recouvrir les lettres du logo */
+  /* Aucun voile ni filtre sur la bannière ou les lettres */
   [data-gf-locked="true"],
   [data-gf-locked="true"] *,
   #gf-locked-banner,
@@ -2838,24 +2838,13 @@ box-shadow: none !important;
     filter: none !important;
     box-shadow: none !important;
   }
-
-  /* Fondu ciblé uniquement sur les 3 bords encerclés (gauche, droite, bas) */
-  #gf-locked-banner {
-    position: relative !important;
-    overflow: hidden !important;
-  }
+  #gf-locked-banner::before,
   #gf-locked-banner::after {
-    content: "" !important;
-    position: absolute !important;
-    inset: 0 !important;
-    pointer-events: none !important;
-    z-index: 3 !important;
-    background:
-      linear-gradient(90deg, #130f22 0%, rgba(19, 15, 34, 0) 14%, rgba(19, 15, 34, 0) 86%, #130f22 100%),
-      linear-gradient(180deg, rgba(19, 15, 34, 0) 66%, #0b0b0f 100%) !important;
+    content: none !important;
+    display: none !important;
   }
 
-  /* Barre supérieure continue jusqu'au chat (fini le noir -> bleu) */
+  /* Barre supérieure continue jusqu'au chat */
   header,
   [class*="topbar" i],
   [class*="header-bar" i],
@@ -2922,6 +2911,7 @@ box-shadow: none !important;
 <!-- /GF_LOCKED_FINISH -->
 </body>
 </html>
+
 
 
 
