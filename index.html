@@ -273,8 +273,84 @@ document.getElementById("btnFs").onclick = () => { const el = (rv && rv.srcObjec
 document.getElementById("btnStop").onclick = () => { window.localStream?.getTracks().forEach(t => t.stop()); if (lv) lv.srcObject = null; stage.classList.remove("active"); if (lc) lc.style.display = ""; };
 })();
 </script>
+<div id="gfBottomBar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px;background:#121216;border-radius:10px;margin-top:8px;">
+<button id="gfMuteMic" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #3a3a44;background:#1e1e26;color:#fff;cursor:pointer;">Muet micro</button>
+<select id="gfMicSelect" style="padding:7px 10px;border-radius:8px;border:1px solid #3a3a44;background:#15151b;color:#fff;max-width:220px;"></select>
+<button id="gfMuteCam" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #3a3a44;background:#1e1e26;color:#fff;cursor:pointer;">Caméra off</button>
+<select id="gfCamSelect" style="padding:7px 10px;border-radius:8px;border:1px solid #3a3a44;background:#15151b;color:#fff;max-width:220px;"></select>
+<button id="gfScreenBtn" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #3a3a44;background:#1e1e26;color:#fff;cursor:pointer;">Partager écran</button>
+<button id="gfFsBtn" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #3a3a44;background:#1e1e26;color:#fff;cursor:pointer;">Plein écran</button>
+<button id="gfStopBtn" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #622;background:#3a1414;color:#fff;cursor:pointer;">Couper</button>
+</div>
+<script>
+(function(){
+const stage = document.getElementById("mediaStage");
+const bar = document.getElementById("gfBottomBar");
+const lv = document.getElementById("localVideo");
+if (stage && bar && !stage.contains(bar)) stage.appendChild(bar);
+const micSel = document.getElementById("gfMicSelect");
+const camSel = document.getElementById("gfCamSelect");
+let micMuted = false, camMuted = false;
+
+async function refreshDevices(){
+if (!navigator.mediaDevices?.enumerateDevices) return;
+const devs = await navigator.mediaDevices.enumerateDevices();
+const fill = (sel, kind, label) => {
+  if (!sel) return;
+  const cur = sel.value;
+  const list = devs.filter(d => d.kind === kind);
+  sel.innerHTML = list.map((d,i)=>`<option value="${d.deviceId}">${d.label || label+" "+(i+1)}</option>`).join("");
+  if (cur) sel.value = cur;
+};
+fill(micSel, "audioinput", "Micro");
+fill(camSel, "videoinput", "Caméra");
+}
+
+async function applyStream(mode){
+const prev = window.localStream;
+const audioOpt = micSel?.value ? { deviceId: { exact: micSel.value } } : true;
+const videoOpt = mode === "screen"
+  ? { frameRate: 60 }
+  : (camSel?.value ? { deviceId: { exact: camSel.value } } : true);
+const s = mode === "screen"
+  ? await navigator.mediaDevices.getDisplayMedia({ video: videoOpt, audio: true })
+  : await navigator.mediaDevices.getUserMedia({ audio: audioOpt, video: videoOpt });
+s.getAudioTracks().forEach(t => t.enabled = !micMuted);
+s.getVideoTracks().forEach(t => t.enabled = !camMuted);
+window.localStream = s;
+if (lv) { lv.srcObject = s; lv.style.display = "block"; await lv.play().catch(()=>{}); }
+if (stage) { stage.style.display = "flex"; stage.classList.add("active"); }
+const lc = document.getElementById("lobbyCard"); if (lc) lc.style.display = "none";
+if (typeof swapTrack === "function") await swapTrack(s);
+if (prev && prev !== s) prev.getTracks().forEach(t => t.stop());
+await refreshDevices();
+}
+
+document.getElementById("gfMuteMic")?.addEventListener("click", (e) => {
+micMuted = !micMuted;
+window.localStream?.getAudioTracks().forEach(t => t.enabled = !micMuted);
+e.target.textContent = micMuted ? "Réactiver micro" : "Muet micro";
+});
+document.getElementById("gfMuteCam")?.addEventListener("click", (e) => {
+camMuted = !camMuted;
+window.localStream?.getVideoTracks().forEach(t => t.enabled = !camMuted);
+e.target.textContent = camMuted ? "Caméra on" : "Caméra off";
+});
+micSel?.addEventListener("change", () => applyStream("cam").catch(()=>{}));
+camSel?.addEventListener("change", () => applyStream("cam").catch(()=>{}));
+document.getElementById("gfScreenBtn")?.addEventListener("click", () => applyStream("screen").catch(()=>{}));
+document.getElementById("gfFsBtn")?.addEventListener("click", () => (document.getElementById("remoteVideo")?.srcObject ? document.getElementById("remoteVideo") : lv)?.requestFullscreen?.().catch(()=>{}));
+document.getElementById("gfStopBtn")?.addEventListener("click", () => {
+window.localStream?.getTracks().forEach(t => t.stop());
+if (lv) lv.srcObject = null;
+if (stage) { stage.style.display = "none"; stage.classList.remove("active"); }
+});
+refreshDevices();
+})();
+</script>
 </body>
 </html>
+
 
 
 
