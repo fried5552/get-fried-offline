@@ -2725,7 +2725,7 @@ const box = document.createElement("div");
 box.id = "gf-locked-banner";
 box.setAttribute("data-gf-locked", "true");
 const img = document.createElement("img");
-img.src = "./assets/gf-offline-banner.png?v=20261229012755";
+img.src = "./assets/gf-offline-banner.png?v=20261229013217";
 img.alt = "GetFried offline";
 box.appendChild(img);
 target.replaceWith(box);
@@ -2829,18 +2829,19 @@ box-shadow: none !important;
 }
 </style>
 <!-- /GF_TEXTE_BG_TRANSPARENT -->
-<!-- GF_FINAL_BLEND -->
-<style id="gf-final-blend-css">
+<!-- GF_LOCKED_FINISH -->
+<style id="gf-locked-finish-css">
+  /* Garder l'image de la bannière intacte, sans filtre */
   [data-gf-locked="true"],
-  [data-gf-locked="true"] img {
+  [data-gf-locked="true"] * {
     filter: none !important;
   }
 
+  /* Fondu propre autour du rectangle du logo vers la barre du haut et la colonne */
   #gf-locked-banner {
     position: relative !important;
     overflow: hidden !important;
   }
-
   #gf-locked-banner::before {
     content: "" !important;
     position: absolute !important;
@@ -2848,21 +2849,51 @@ box-shadow: none !important;
     pointer-events: none !important;
     z-index: 3 !important;
     background:
-      linear-gradient(90deg, rgba(18, 19, 25, 0.72) 0%, rgba(18, 19, 25, 0) 14%, rgba(18, 19, 25, 0) 86%, rgba(18, 19, 25, 0.72) 100%),
-      linear-gradient(180deg, rgba(18, 19, 25, 0) 68%, rgba(18, 19, 25, 0.65) 100%) !important;
+      linear-gradient(90deg, rgba(16, 14, 24, 0.78) 0%, rgba(16, 14, 24, 0) 16%, rgba(16, 14, 24, 0) 84%, rgba(16, 14, 24, 0.85) 100%),
+      linear-gradient(180deg, rgba(16, 14, 24, 0.35) 0%, rgba(14, 13, 20, 0) 50%, rgba(11, 11, 15, 0.88) 100%) !important;
   }
 
+  /* Cacher uniquement l'en-tête TEXTE au-dessus de # général */
+  [data-gf-texte-header="1"] {
+    display: none !important;
+    height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Chat du salon en noir assorti à la colonne des salons vocaux */
   aside:last-of-type,
   [class*="chat-panel" i],
   [class*="chat-sidebar" i],
   [class*="right-sidebar" i] {
-    background-color: #121318 !important;
+    background-color: #0b0b0f !important;
     background-image: none !important;
   }
 </style>
-<!-- /GF_FINAL_BLEND -->
+<script>(function(){
+  const hideTexteHeader = () => {
+    document.querySelectorAll("div,span,p,h2,h3,header").forEach(el => {
+      if (el.closest('[data-gf-locked="true"]')) return;
+      const t = (el.textContent || "").trim();
+      if (/^texte$/i.test(t) && el.children.length === 0 && el.offsetHeight > 0 && el.offsetHeight <= 44) {
+        const box = el.closest('[class*="category" i], [class*="section" i], [class*="group" i]') || el.parentElement;
+        if (box && box.offsetHeight <= 52 && !box.querySelector('[href*="general"], [data-channel*="general"]')) {
+          box.setAttribute("data-gf-texte-header", "1");
+        } else {
+          el.setAttribute("data-gf-texte-header", "1");
+        }
+      }
+    });
+  };
+  hideTexteHeader();
+  new MutationObserver(hideTexteHeader).observe(document.documentElement, { childList: true, subtree: true });
+})();</script>
+<!-- /GF_LOCKED_FINISH -->
 </body>
 </html>
+
 
 
 
