@@ -2734,8 +2734,46 @@ lockBanner();
 new MutationObserver(lockBanner).observe(document.documentElement, { childList: true, subtree: true });
 })();</script>
 <!-- /GF_OFFLINE_BANNER_LOCKED -->
+<!-- GF_BLEND_CHROME -->
+<style id="gf-blend-chrome-css">
+  /* Ne jamais toucher à la bannière verrouillée */
+  [data-gf-locked="true"],
+  [data-gf-locked="true"] * {
+    filter: none !important;
+  }
+
+  /* Barre latérale des serveurs (gauche) : fondu vers la teinte de la bannière */
+  aside:first-of-type,
+  [class*="server-rail" i],
+  [class*="servers" i],
+  nav[aria-label*="serveur" i],
+  nav[aria-label*="server" i] {
+    background: linear-gradient(180deg, #161024 0%, #110f1a 22%, #0e0f14 100%) !important;
+    border-right-color: rgba(120, 95, 175, 0.16) !important;
+  }
+
+  /* Barre supérieure (Gaming / Test / Micro / Invitation) en continuité */
+  header,
+  [class*="topbar" i],
+  [class*="header-bar" i],
+  [class*="channel-header" i] {
+    background: linear-gradient(90deg, #161024 0%, #13111d 35%, #111218 100%) !important;
+    border-bottom-color: rgba(120, 95, 175, 0.18) !important;
+  }
+
+  /* Chat du salon : uniquement le top, sans toucher au reste ni au bas */
+  [class*="chat" i] > header,
+  [class*="chat-header" i],
+  [class*="thread-header" i],
+  aside:last-of-type [class*="header" i] {
+    background: linear-gradient(180deg, #161024 0%, #121119 100%) !important;
+    border-bottom-color: rgba(120, 95, 175, 0.16) !important;
+  }
+</style>
+<!-- /GF_BLEND_CHROME -->
 </body>
 </html>
+
 
 
 
