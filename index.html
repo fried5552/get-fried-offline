@@ -2681,51 +2681,10 @@ setInterval(checkDeploy, 30000);
 })();
 </script>
 <!-- /GF_TOPBAR_LIVE_STATS -->
-<!-- GF_FALLBACK_BTN -->
-<script>
-(function(){
-  if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) return;
-  const host = document.getElementById("gf-render-status") || document.getElementById("gf-live-wrap") || document.getElementById("gf-qa-invite");
-  if (!host || document.getElementById("gf-fallback-btn")) return;
-
-  const isFallback = /offline|github\.io/i.test(location.hostname + location.pathname) || true;
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.id = "gf-fallback-btn";
-  btn.className = "gf-live-pill";
-  btn.textContent = isFallback ? "Retour Render" : "Mode Repli";
-  btn.title = isFallback ? "Revenir sur Get Fried (Render)" : "Basculer vers ta version Get Fried offline/P2P";
-
-  btn.onclick = () => {
-    const key = isFallback ? "gf_primary_url" : "gf_fallback_url";
-    let target = (localStorage.getItem(key) || "").trim();
-    if (!target) {
-      target = prompt(
-        isFallback
-          ? "Entre l\x27URL de Get Fried sur Render :"
-          : "Entre l\x27URL de ton Get Fried offline (ex. https://fried5552.github.io/get-fried-offline/) :",
-        ""
-      ) || "";
-      target = target.trim();
-      if (!target) return;
-      localStorage.setItem(key, target);
-    }
-    window.location.href = target;
-  };
-
-  btn.oncontextmenu = (e) => {
-    e.preventDefault();
-    const key = isFallback ? "gf_primary_url" : "gf_fallback_url";
-    localStorage.removeItem(key);
-    btn.click();
-  };
-
-  host.insertAdjacentElement("afterend", btn);
-})();
-</script>
-<!-- /GF_FALLBACK_BTN -->
+<!-- GF_FALLBACK_BTN --><script>(function(){const h=document.getElementById("gf-render-status")||document.getElementById("gf-live-wrap")||document.getElementById("gf-qa-invite");if(!h||document.getElementById("gf-fallback-btn"))return;const fb="https://fried5552.github.io/get-fried-offline/",pr=location.origin+"/",isFb=/offline|github\.io/i.test(location.hostname+location.pathname);const btn=document.createElement("button");btn.type="button";btn.id="gf-fallback-btn";btn.className="gf-live-pill";btn.textContent=isFb?"Retour Render":"Mode Repli";btn.onclick=()=>{location.href=isFb?pr:fb;};h.insertAdjacentElement("afterend",btn);})();</script><!-- /GF_FALLBACK_BTN -->
 </body>
 </html>
+
 
 
 
