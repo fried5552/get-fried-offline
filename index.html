@@ -2700,21 +2700,14 @@ setInterval(checkDeploy, 30000);
     opacity: 1 !important;
     isolation: isolate !important;
   }
-  #gf-locked-banner::after {
-    content: "" !important;
-    position: absolute !important;
-    inset: 0 !important;
-    pointer-events: none !important;
-    background: linear-gradient(180deg, rgba(18, 19, 26, 0.14) 0%, rgba(18, 19, 26, 0) 35%, rgba(18, 19, 26, 0.55) 100%) !important;
-  }
   #gf-locked-banner img {
     width: 100% !important;
     height: 100% !important;
     object-fit: cover !important;
     object-position: center !important;
     display: block !important;
-    filter: brightness(1.03) contrast(0.96) saturate(0.95) !important;
-    opacity: 0.96 !important;
+    filter: brightness(1.12) contrast(1.04) saturate(1.1) !important;
+    opacity: 1 !important;
   }
 </style>
 <script>(function(){
@@ -2743,6 +2736,7 @@ new MutationObserver(lockBanner).observe(document.documentElement, { childList: 
 <!-- /GF_OFFLINE_BANNER_LOCKED -->
 </body>
 </html>
+
 
 
 
