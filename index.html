@@ -2815,8 +2815,28 @@ new MutationObserver(lockBanner).observe(document.documentElement, { childList: 
   }
 </style>
 <!-- /GF_SPLASH_SEAM -->
+<!-- GF_TEXTE_BG_FIX -->
+<style id="gf-texte-bg-fix-css">
+  [data-gf-locked="true"],
+  [data-gf-locked="true"] * {
+    filter: none !important;
+  }
+
+  /* Retirer le rectangle bleu marine sous la bannière (section TEXTE / salons) */
+  [class*="channels" i],
+  [class*="channels" i] > div,
+  [class*="sidebar" i] > div:not([data-gf-locked="true"]),
+  aside:nth-of-type(2),
+  aside:nth-of-type(2) > div {
+    background-color: #0e0e12 !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+</style>
+<!-- /GF_TEXTE_BG_FIX -->
 </body>
 </html>
+
 
 
 
